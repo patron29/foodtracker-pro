@@ -35,7 +35,7 @@ jobs:
         # Only check for serious errors, ignore style issues for now
         flake8 backend/app.py --select=E9,F63,F7,F82 --show-source --statistics
     
-    - name: Deploy to Render (if tests pass)
+    - name: Deploy note (Railway auto-deploys)
       if: github.ref == 'refs/heads/main'
       run: |
-        echo "Tests passed! Render auto-deploys from main branch."
+        echo "Tests passed! Railway auto-deploys from main branch (see railway.json)."

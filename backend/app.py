@@ -62,7 +62,22 @@ def init_db():
     conn.close()
 
 def hash_password(password):
-    return hashlib.sha256(password.encode()).hexdigest()
+    salt = secrets.token_hex(16)
+    digest = hashlib.pbkdf2_hmac('sha256', password.encode(), salt.encode(), 200000).hex()
+    return f'pbkdf2:sha256:200000${salt}${digest}'
+
+def verify_password(stored, password):
+    if stored.startswith('pbkdf2:'):
+        try:
+            _, salt, expected = stored.split('$', 2)
+            # header is pbkdf2:sha256:iterations
+            iterations = int(stored.split('$')[0].rsplit(':', 1)[-1])
+            digest = hashlib.pbkdf2_hmac('sha256', password.encode(), salt.encode(), iterations).hex()
+            return secrets.compare_digest(digest, expected)
+        except (ValueError, IndexError):
+            return False
+    # Legacy unsalted SHA256 — accept once so existing users can log in; re-hash on login.
+    return secrets.compare_digest(hashlib.sha256(password.encode()).hexdigest(), stored)
 
 def verify_token(token):
     conn = get_db()
@@ -108,13 +123,16 @@ def login():
     
     conn = get_db()
     c = conn.cursor()
-    c.execute('SELECT id, username FROM users WHERE username = ? AND password = ?',
-              (username, hash_password(password)))
+    c.execute('SELECT id, username, password FROM users WHERE username = ?', (username,))
     user = c.fetchone()
     
-    if not user:
+    if not user or not verify_password(user['password'], password or ''):
         conn.close()
         return jsonify({'error': 'Invalid credentials'}), 401
+    # Migrate legacy unsalted hash to salted PBKDF2 on successful login.
+    if not user['password'].startswith('pbkdf2:'):
+        c.execute('UPDATE users SET password = ? WHERE id = ?', (hash_password(password), user['id']))
+        conn.commit()
     
     token = secrets.token_hex(32)
     c.execute('INSERT INTO tokens (token, user_id) VALUES (?, ?)', (token, user['id']))
@@ -531,4 +549,5 @@ def serve_static(path):
 if __name__ == '__main__':
     init_db()
     port = int(os.environ.get('PORT', 5000))
-    app.run(host='0.0.0.0', port=port, debug=True)
+    debug = os.environ.get('FLASK_DEBUG', '').lower() in ('1', 'true', 'yes')
+    app.run(host='0.0.0.0', port=port, debug=debug)
