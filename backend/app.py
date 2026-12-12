@@ -15,7 +15,12 @@ CORS(app)
 USDA_API_URL = 'https://api.nal.usda.gov/fdc/v1/foods/search'
 USDA_API_KEY = os.environ.get('USDA_API_KEY', 'DEMO_KEY')  # Works without key
 
-DB_NAME = 'foodtracker.db'
+# Vercel's filesystem is read-only except /tmp; Railway and local runs
+# keep the repo-relative database file.
+DB_NAME = os.environ.get(
+    'DATABASE_PATH',
+    '/tmp/foodtracker.db' if os.environ.get('VERCEL') else 'foodtracker.db',
+)
 
 def get_db():
     conn = sqlite3.connect(DB_NAME)
@@ -545,6 +550,12 @@ def serve_static(path):
         return send_from_directory(app.static_folder, path)
     except:
         return send_from_directory(app.static_folder, 'index.html')
+
+# On Vercel the module is imported, never run as __main__, but the
+# tables still need to exist before the first request.
+if os.environ.get('VERCEL'):
+    init_db()
+
 
 if __name__ == '__main__':
     init_db()
