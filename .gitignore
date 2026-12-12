@@ -17,3 +17,4 @@ foodtracker.db
 htmlcov/
 .coverage
 .pytest_cache/
+.vercel

@@ -1,7 +1,0 @@
-"""Vercel serverless entry: expose the Flask app from backend/app.py."""
-import os
-import sys
-
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
-
-from app import app  # noqa: E402,F401
