@@ -1,0 +1,57 @@
+# foodtracker-pro — .skills system config.
+# Every value below traces to a real repo file (see sources).
+
+project: foodtracker-pro
+version: 0.1.0
+root_index: SKILLS.md
+config: .skills/config.yaml
+
+sources:
+  - SKILLS.md
+  - .muse/skills/foodtracker-pro/SKILL.md
+  - backend/app.py
+  - backend/requirements.txt
+  - backend/tests/test_api.py
+  - frontend/index.html
+  - frontend/manifest.json
+  - frontend/service-worker.js
+  - .github/workflows/test-and-deploy.yml
+  - Procfile
+  - railway.json
+  - runtime.txt
+  # No README.md, CONTRIBUTING.md, CHANGELOG.md, or pytest/flake8 config
+  # files exist in this repo. TODO(owner): add a README.
+
+paths:
+  rules:
+    - .skills/rules/coding-standards.md
+    - .skills/rules/testing-guidelines.md
+    - .skills/rules/security-rules.md
+  agents:
+    - .skills/agents/code-reviewer.md
+    - .skills/agents/test-generator.md
+    - .skills/agents/refactor-specialist.md
+    - .skills/agents/security-auditor.md
+  prompts:
+    - .skills/prompts/adr-generator.prompt.md
+    - .skills/prompts/bug-analysis.prompt.md
+    - .skills/prompts/skills/foodtracker-pro.md
+  docs:
+    - SKILLS.md
+    - .muse/skills/foodtracker-pro/SKILL.md
+    # No docs/adr, docs/architecture, docs/guides, or docs/runbooks exist.
+    # TODO(owner): add docs/adr/ with a README + template before recording ADRs.
+
+gates:
+  # All must pass before submitting. From .github/workflows/test-and-deploy.yml.
+  - command: cd backend && pytest tests/ --cov=. --cov-report=html
+    note: 7 tests; coverage report is part of this command
+  - command: flake8 backend/app.py --select=E9,F63,F7,F82 --show-source --statistics
+    note: fatal-error selectors only; must report zero errors
+  # No build step exists (Flask serves a static frontend file).
+
+schedules: [] # no cron/CI schedules in this repo
+
+protected: [] # no checked-in paths carry do-not-touch rules.
+  # Note: backend/foodtracker.db is created at runtime by init_db(); it is
+  # not in the checkout. Do not commit it if one appears locally.
