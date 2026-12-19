@@ -5,9 +5,9 @@ Always-on rules for every change. Each rule traces to a real repo file.
 ## Language and strictness
 
 - Python 3.11 (`runtime.txt` pins `python-3.11.0`; CI uses setup-python
-  3.11). Backend deps pinned in `backend/requirements.txt`: Flask 2.3.0,
-  Flask-CORS 4.0.0, requests 2.31.0, pytest 7.4.0, pytest-cov 4.1.0,
-  Werkzeug 2.3.7. Keep pins exact; do not upgrade casually.
+  3.11). Backend deps pinned in `backend/requirements.txt`: Flask 3.1.3,
+  Flask-CORS 6.0.5, requests 2.33.0, pytest 9.2.0, pytest-cov 4.1.0,
+  Werkzeug 3.1.9. Keep pins exact; do not upgrade casually.
 - Lint gate: `flake8 backend/app.py --select=E9,F63,F7,F82
   --show-source --statistics` (selectors inline in
   `.github/workflows/test-and-deploy.yml`; there is no flake8 config
@@ -42,7 +42,7 @@ Conventions below are observed in `backend/app.py` — follow them:
 - **Passwords:** currently unsalted SHA-256 in `hash_password`
   (app.py:64). Do not extend this scheme to new code; new password
   handling must use `werkzeug.security.generate_password_hash` /
-  `check_password_hash` (Werkzeug 2.3.7 is already a dependency).
+  `check_password_hash` (Werkzeug 3.1.9 is already a dependency).
   Migrating existing hashes is TODO(owner).
 - **Nutrition values:** `meal_name` + `calories`, `protein`, `carbs`,
   `fats` per entry; `GET /api/food/stats` aggregates per day. Validate

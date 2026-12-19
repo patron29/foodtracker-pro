@@ -17,8 +17,8 @@ process (`cd backend && python app.py`, default port 5000).
 
 ## Stack
 
-- Backend: Flask 2.3.0 + Flask-CORS 4.0.0 + requests 2.31.0,
-  Werkzeug 2.3.7, SQLite (`foodtracker.db`, created at runtime via
+- Backend: Flask 3.1.3 + Flask-CORS 6.0.5 + requests 2.33.0,
+  Werkzeug 3.1.9, SQLite (`foodtracker.db`, created at runtime via
   `init_db()`), token auth (random hex tokens, 30-day expiry, raw
   token in `Authorization` header, no `Bearer` prefix).
 - Frontend: single-file React 18 via CDN in one 53 KB
@@ -30,7 +30,7 @@ process (`cd backend && python app.py`, default port 5000).
 - External: USDA FoodData Central search API (`USDA_API_KEY`, default
   `DEMO_KEY`); hard-coded demo/restaurant food list in `app.py` as
   fallback.
-- Tests: pytest 7.4.0 + pytest-cov 4.1.0, 7 tests in
+- Tests: pytest 9.2.0 + pytest-cov 4.1.0, 7 tests in
   `backend/tests/test_api.py`. CI lints with flake8 fatal-error
   selectors only (`E9,F63,F7,F82`).
 - Deploy: Railway (`railway.json`, NIXPACKS, `cd backend && python

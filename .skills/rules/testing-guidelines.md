@@ -4,7 +4,7 @@ Always-on rules for testing. Each rule traces to a real repo file.
 
 ## Runner and layout
 
-- Runner: pytest 7.4.0 + pytest-cov 4.1.0 (pinned in
+- Runner: pytest 9.2.0 + pytest-cov 4.1.0 (pinned in
   `backend/requirements.txt`). There is no pytest config file; CI runs
   the flags inline: `cd backend && pytest tests/ --cov=. --cov-report=html`
   (`.github/workflows/test-and-deploy.yml`).

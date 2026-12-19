@@ -18,8 +18,8 @@ in `backend/app.py` or `frontend/index.html`.
   `frontend/index.html` unless the owner explicitly asked for a file
   split — do not start a multi-file migration as a side effect.
 - [ ] No dependency changes: pins in `backend/requirements.txt`
-  (Flask 2.3.0, Flask-CORS 4.0.0, requests 2.31.0, pytest 7.4.0,
-  pytest-cov 4.1.0, Werkzeug 2.3.7) untouched.
+  (Flask 3.1.3, Flask-CORS 6.0.5, requests 2.33.0, pytest 9.2.0,
+  pytest-cov 4.1.0, Werkzeug 3.1.9) untouched.
 - [ ] No schema changes to `init_db()` tables (`users`,
   `food_entries`, `friends`, `tokens`) unless the task is a
   migration; refactors do not migrate.

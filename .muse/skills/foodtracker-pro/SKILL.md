@@ -15,8 +15,8 @@ branch `main`, HEAD `76e4f45` as of the Dec 12, 2026 inspection.
 
 ## Stack
 
-- Backend: Flask 2.3.0 + Flask-CORS 4.0.0 + requests 2.31.0,
-  Werkzeug 2.3.7, SQLite (`foodtracker.db`, created at runtime via
+- Backend: Flask 3.1.3 + Flask-CORS 6.0.5 + requests 2.33.0,
+  Werkzeug 3.1.9, SQLite (`foodtracker.db`, created at runtime via
   `init_db()`), token auth (random hex tokens, 30-day expiry).
 - Frontend: single-file React 18 via CDN (`react.production.min.js`,
   `react-dom`, `@babel/standalone`), inline CSS + JSX in one 53 KB
@@ -26,7 +26,7 @@ branch `main`, HEAD `76e4f45` as of the Dec 12, 2026 inspection.
 - External: USDA FoodData Central search API (key from `USDA_API_KEY`
   env var, defaults to `DEMO_KEY`); large hard-coded demo/restaurant
   food list in `app.py` as fallback when the API fails.
-- Tests: pytest 7.4.0 + pytest-cov 4.1.0. CI lints with flake8
+- Tests: pytest 9.2.0 + pytest-cov 4.1.0. CI lints with flake8
   (fatal-error selectors only).
 - Deploy: Railway (`railway.json`, NIXPACKS builder, start command
   `cd backend && python app.py`), `Procfile` carries the same command,

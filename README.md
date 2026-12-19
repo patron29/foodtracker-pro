@@ -4,7 +4,7 @@ Social food diary: Flask API + Postgres (SQLite locally) backend with a static P
 
 ## Stack
 
-- Backend: Python 3.11, Flask 2.3, Flask-CORS, Postgres or SQLite (`backend/app.py`)
+- Backend: Python 3.11, Flask 3.1, Flask-CORS, Postgres or SQLite (`backend/app.py`)
 - Frontend: static HTML/PWA in `frontend/`, with an identical copy in `public/` that Vercel serves. Change both.
 - Hosting: Railway (see `railway.json` / `Procfile`); start command `cd backend && python app.py`
 

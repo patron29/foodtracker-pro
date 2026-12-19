@@ -1,6 +1,6 @@
 # SKILLS.md — foodtracker-pro skills system index
 
-Social food diary / meal-tracking app with friends and a shared feed (Flask 2.3 backend on Postgres, or SQLite locally, serving a single-file React 18 frontend). Live at TODO(owner) — deploy target undecided: railway.json says Railway, CI says Render.
+Social food diary / meal-tracking app with friends and a shared feed (Flask 3.1 backend on Postgres, or SQLite locally, serving a single-file React 18 frontend). Live at TODO(owner) — deploy target undecided: railway.json says Railway, CI says Render.
 Start here, then read the rules in `.skills/rules/` before editing.
 Think of this file as the table of contents: the entry point to
 everything an agent needs for this repo.

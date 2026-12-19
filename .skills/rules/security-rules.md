@@ -12,7 +12,7 @@ Known weaknesses are listed honestly — do not copy them into new code.
 - Passwords are currently unsalted SHA-256 (`hash_password`,
   app.py:64). This is a known weakness: new password code must use
   `werkzeug.security.generate_password_hash` / `check_password_hash`
-  (Werkzeug 2.3.7 is already pinned in `backend/requirements.txt`).
+  (Werkzeug 3.1.9 is already pinned in `backend/requirements.txt`).
   Migrating existing hashes is TODO(owner).
 - Validate all input with `json_body`, `clean_text` and `clean_number`; they
   answer 400. Login and registration are rate limited through the
