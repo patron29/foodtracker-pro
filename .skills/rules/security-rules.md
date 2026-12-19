@@ -14,39 +14,30 @@ Known weaknesses are listed honestly — do not copy them into new code.
   `werkzeug.security.generate_password_hash` / `check_password_hash`
   (Werkzeug 2.3.7 is already pinned in `backend/requirements.txt`).
   Migrating existing hashes is TODO(owner).
-- `POST /api/register`, `POST /api/login`, and `POST /api/food` assume
-  `request.json` is non-null and (login, app.py:103-112; add_food,
-  app.py:136-144) hash/index fields without null checks — missing
-  fields crash instead of returning 400. New endpoints must validate
-  input and return 400s; fixing the existing endpoints is TODO(owner)
-  unless the task covers them.
+- Validate all input with `json_body`, `clean_text` and `clean_number`; they
+  answer 400. Login and registration are rate limited through the
+  `auth_attempts` table, which all instances share.
 
 ## Secrets and env vars
 
-- Only two env vars exist: `PORT` (default 5000) and `USDA_API_KEY`
-  (default `DEMO_KEY`). There is no `.env` file or example in the
-  repo. Never commit real keys; new var names must be added to
-  `SKILLS.md` in the same change.
+- Env vars are listed in `.env.example`. Never commit real values; new var
+  names must be added there and to `SKILLS.md` in the same change.
 - Never log tokens, passwords, or full user rows.
 
 ## Transport, CORS, and serving
 
-- `CORS(app)` (app.py:12) allows all origins. Do not rely on it as a
-  security boundary; restricting origins is TODO(owner).
+- No other origin may call the API unless it is listed in `ALLOWED_ORIGINS`.
 - `app.run(..., debug=True)` (app.py:534) must not reach production;
   gating debug on an env var and documenting a real WSGI server
   (gunicorn) for deploy is TODO(owner).
-- The catch-all static route (app.py:528) uses a bare `except:` that
-  masks backend errors as `index.html`. Narrowing it to `NotFound` is
-  TODO(owner); new routes must not add bare `except:` clauses.
+- New routes must not add bare `except:` clauses.
 
 ## Data and dependencies
 
-- SQLite file `foodtracker.db` is created at runtime in the working
-  directory by `init_db()` (tables: `users`, `food_entries`,
-  `friends` with bidirectional rows, `tokens`). It will not persist
-  on Railway/Render ephemeral disks and breaks multi-instance
-  deploys — document or fix per the owner's decision (TODO(owner)).
+- `DATABASE_URL` selects Postgres; otherwise a local SQLite file is used.
+  `storage_problem()` refuses a temporary file in production. Keep it that way.
+- A row in `friendships` shares nothing until `accepted_at` is set, and only
+  the person who was asked can set it.
 - Friends' food (`GET /api/friends/<id>/food`) and the feed
   (`GET /api/feed`) must only expose entries of accepted friends;
   new read endpoints must enforce the same check and return 403 for

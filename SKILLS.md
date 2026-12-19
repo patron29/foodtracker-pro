@@ -1,6 +1,6 @@
 # SKILLS.md — foodtracker-pro skills system index
 
-Social food diary / meal-tracking app with friends and a shared feed (Flask 2.3 + SQLite backend serving a single-file React 18 frontend). Live at TODO(owner) — deploy target undecided: railway.json says Railway, CI says Render.
+Social food diary / meal-tracking app with friends and a shared feed (Flask 2.3 backend on Postgres, or SQLite locally, serving a single-file React 18 frontend). Live at TODO(owner) — deploy target undecided: railway.json says Railway, CI says Render.
 Start here, then read the rules in `.skills/rules/` before editing.
 Think of this file as the table of contents: the entry point to
 everything an agent needs for this repo.
@@ -40,15 +40,16 @@ everything an agent needs for this repo.
 ```bash
 cd backend && pip install -r requirements.txt               # install dependencies (CI also: pip install pytest pytest-cov)
 cd backend && python app.py                                 # run app: serves API + frontend at http://localhost:5000/ (PORT env var, default 5000)
-cd backend && pytest tests/ --cov=. --cov-report=html       # full test suite (7 tests, all passing as of Dec 12, 2026 inspection)
+cd backend && pytest tests/ --cov=. --cov-report=html       # full test suite (throwaway databases; set TEST_DATABASE_URL to include Postgres, as CI does)
 flake8 backend/app.py --select=E9,F63,F7,F82 --show-source --statistics  # lint gate — fatal errors only, must be zero (CI pip-installs flake8 first)
 ```
 
 There is no build step, no watch mode, and no separate coverage command:
 the frontend is a static file served by Flask, and coverage runs inside
 the pytest command above. Env vars: `PORT` (default 5000), `USDA_API_KEY`
-(default `DEMO_KEY`). There is no `.env` file or example; do not invent
-other env names.
+(default `DEMO_KEY`), `DATABASE_URL`, `DATABASE_PATH`, `ALLOWED_ORIGINS`,
+`FLASK_DEBUG`, and `TEST_DATABASE_URL` for tests; see `.env.example`. Do not
+invent other env names. `public/` must stay identical to `frontend/`.
 
 Before submitting any change, run the pytest command and the flake8 gate
 above — both must pass — and confirm the frontend still loads at `/`.
@@ -76,7 +77,7 @@ Repo docs:
 - [SKILLS.md](SKILLS.md) — this index, read first
 - `.muse/skills/foodtracker-pro/SKILL.md` — agent playbook (prime source for this system)
 - `backend/app.py` — entire backend; schema in `init_db()`
-- `backend/tests/test_api.py` — the 7 pytest tests
+- `backend/tests/test_api.py` — the pytest tests
 - `.github/workflows/test-and-deploy.yml` — CI: install, pytest with coverage, flake8 fatals, deploy note
 
 There is no README.md, CONTRIBUTING.md, CHANGELOG.md, AGENTS.md, or docs/
