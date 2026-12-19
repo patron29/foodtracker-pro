@@ -1,3 +1,6 @@
+# Assistant settings that belong to one machine
+.claude/settings.local.json
+
 # OS
 .DS_Store
 

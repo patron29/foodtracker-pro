@@ -6,7 +6,7 @@ Social food diary: Flask API + Postgres (SQLite locally) backend with a static P
 
 - Backend: Python 3.11, Flask 3.1, Flask-CORS, Postgres or SQLite (`backend/app.py`)
 - Frontend: static HTML/PWA in `frontend/`, with an identical copy in `public/` that Vercel serves. Change both.
-- Hosting: Railway (see `railway.json` / `Procfile`); start command `cd backend && python app.py`
+- Hosting: Vercel (root `app.py`) and Railway (`railway.json`, `Procfile`); see [deployment](docs/runbooks/deployment.md)
 
 ## Setup
 
@@ -14,11 +14,10 @@ Social food diary: Flask API + Postgres (SQLite locally) backend with a static P
 cd backend
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp ../.env.example ../.env   # optional; set USDA_API_KEY for real USDA search
 python app.py                # serves API + frontend on $PORT (default 5000)
 ```
 
-Open http://localhost:5000/ for the app. Without `USDA_API_KEY` the API falls back to `DEMO_KEY` and demo food results.
+Open http://localhost:5000/ for the app. It reads settings from the environment, not from a `.env` file; to set one, run for example `USDA_API_KEY=... python app.py`. Without `USDA_API_KEY` the API falls back to `DEMO_KEY` and demo food results.
 
 ## Environment variables
 
@@ -52,4 +51,8 @@ pip install flake8 && flake8 app.py --select=E9,F63,F7,F82 --show-source --stati
 
 ## Deploy
 
-Push to `main`. Railway auto-deploys from `main` using `railway.json` (NIXPACKS builder, start `cd backend && python app.py`, restart ON_FAILURE). The GitHub workflow (`.github/workflows/test-and-deploy.yml`) runs the tests and the flake8 gate on every push/PR; it does not deploy itself.
+Pushing to `main` deploys. How, how to check it and how to go back: [docs/runbooks/deployment.md](docs/runbooks/deployment.md).
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). AI coding assistants start at [SKILLS.md](SKILLS.md), which lists the commands, rules and documents; `python3 .skills/scripts/validate.py` checks that system.

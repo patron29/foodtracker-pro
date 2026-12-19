@@ -1,57 +1,160 @@
-# foodtracker-pro — .skills system config.
-# Every value below traces to a real repo file (see sources).
+# .skills/config.yaml — workspace, API and model configuration, and the index
+# of everything the agent system contains.
+#
+# Checked by: python3 .skills/scripts/validate.py
+# Format: a plain subset of YAML (see .skills/README.md, "The config file").
+# Quote any value that contains ": ", starts with a symbol, or looks like a
+# date, a time or yes/no.
 
-project: foodtracker-pro
-version: 0.1.0
-root_index: SKILLS.md
-config: .skills/config.yaml
+schema_version: 2
 
-sources:
-  - SKILLS.md
-  - .muse/skills/foodtracker-pro/SKILL.md
-  - backend/app.py
-  - backend/requirements.txt
-  - backend/tests/test_api.py
-  - frontend/index.html
-  - frontend/manifest.json
-  - frontend/service-worker.js
-  - .github/workflows/test-and-deploy.yml
-  - Procfile
-  - railway.json
-  - runtime.txt
-  # No README.md, CONTRIBUTING.md, CHANGELOG.md, or pytest/flake8 config
-  # files exist in this repo. TODO(owner): add a README.
+# --- The scaffold itself -----------------------------------------------------
+scaffold:
+  name: agentic-scaffold
+  version: 2.1.0
+  # template: this is the scaffold, waiting to be installed into a project.
+  # adopted:  this is a real project. No placeholder or example may remain.
+  mode: adopted
+  adopted_on: "2026-12-19"
+  adopted_from_version: "2.1.0"
 
-paths:
+# --- Workspace ---------------------------------------------------------------
+workspace:
+  name: "FoodTracker Pro"
+  slug: "foodtracker-pro"
+  description: "A social food diary where people log meals, see daily totals and share their diary with friends they accept"
+  stack: "Python, Flask 3.1, Postgres (SQLite locally) and a single-page React PWA without a build step"
+  owner: "the repository owner"
+  default_branch: main
+  # The one file every assistant reads first.
+  entry_point: SKILLS.md
+  source_dirs: [backend, frontend]
+  test_dirs: [backend/tests]
+
+# --- Assistants --------------------------------------------------------------
+# Each assistant reads its own adapter file, which sends it to the entry
+# point. Skills and agents are copied from .skills/ into the folders an
+# assistant searches: run python3 .skills/scripts/sync.py after editing one.
+# Set enabled to false for an assistant the project does not use, then delete
+# its adapter file and copied folders.
+assistants:
+  claude:
+    enabled: true
+    adapter: CLAUDE.md
+    skills_dir: .claude/skills
+    agents_dir: .claude/agents
+  gemini:
+    enabled: true
+    adapter: GEMINI.md
+  agents_md:
+    enabled: true
+    adapter: AGENTS.md
+
+# --- API ---------------------------------------------------------------------
+# NAMES of the environment variables that hold credentials. Never values.
+# Every name here must also appear in .env.example with an empty value.
+api:
+  credential_env_vars: [DATABASE_URL, USDA_API_KEY]
+
+# --- Models ------------------------------------------------------------------
+# Which model to use for which kind of work. Leave a role empty to use the
+# assistant's own default. Pin an exact model id only when a task needs
+# repeatable behaviour, and note the date you checked the id still exists.
+models:
+  default: ""
+  # A review is worth more from a different model than the one that wrote
+  # the change.
+  review: ""
+  # Bulk, low-risk work such as searches and mechanical edits.
+  fast: ""
+
+# --- Registry ----------------------------------------------------------------
+# Everything listed here must exist, and every rule, agent, prompt and skill
+# on disk must be listed here and linked from the entry point.
+registry:
   rules:
-    - .skills/rules/coding-standards.md
-    - .skills/rules/testing-guidelines.md
-    - .skills/rules/security-rules.md
+    - path: .skills/rules/agent-conduct.md
+      prefix: AC
+    - path: .skills/rules/coding-standards.md
+      prefix: CS
+    - path: .skills/rules/testing-guidelines.md
+      prefix: TG
+    - path: .skills/rules/security-rules.md
+      prefix: SEC
+    - path: .skills/rules/documentation.md
+      prefix: DOC
   agents:
     - .skills/agents/code-reviewer.md
     - .skills/agents/test-generator.md
     - .skills/agents/refactor-specialist.md
     - .skills/agents/security-auditor.md
+    - .skills/agents/architect.md
+    - .skills/agents/docs-writer.md
   prompts:
     - .skills/prompts/adr-generator.prompt.md
     - .skills/prompts/bug-analysis.prompt.md
-    - .skills/prompts/skills/foodtracker-pro.md
+    - .skills/prompts/feature-implementation.prompt.md
+    - .skills/prompts/session-handoff.prompt.md
+    - .skills/prompts/session-resume.prompt.md
+  skills:
+    - .skills/prompts/skills/skill-authoring
+    - .skills/prompts/skills/verify-change
+    - .skills/prompts/skills/dependency-upgrade
+    - .skills/prompts/skills/database-migration
+    - .skills/prompts/skills/incident-response
   docs:
-    - SKILLS.md
-    - .muse/skills/foodtracker-pro/SKILL.md
-    # No docs/adr, docs/architecture, docs/guides, or docs/runbooks exist.
-    # TODO(owner): add docs/adr/ with a README + template before recording ADRs.
+    - README.md
+    - CONTRIBUTING.md
+    - CHANGELOG.md
+    - docs/adr/README.md
+    - docs/adr/template.md
+    - docs/architecture/system-overview.md
+    - docs/architecture/data-flow.md
+    - docs/guides/local-development.md
+    - docs/runbooks/deployment.md
+    - docs/runbooks/incident-response.md
+    - docs/runbooks/handoffs/README.md
+    - docs/runbooks/handoffs/template.md
 
+# --- Commands ----------------------------------------------------------------
+# The exact command lines. SKILLS.md must show each gate command exactly as
+# written here. Use "" for a command the project does not have.
+commands:
+  install: "pip install -r backend/requirements.txt flake8"
+  dev: "(cd backend && python app.py)"
+  test: "(cd backend && pytest tests/ --cov=. --cov-report=html)"
+  lint: "flake8 backend/app.py --select=E9,F63,F7,F82 --show-source --statistics"
+  build: ""
+  skills: python3 .skills/scripts/validate.py
+
+# Every gate must pass before a change is submitted. Each names a command above.
 gates:
-  # All must pass before submitting. From .github/workflows/test-and-deploy.yml.
-  - command: cd backend && pytest tests/ --cov=. --cov-report=html
-    note: 7 tests; coverage report is part of this command
-  - command: flake8 backend/app.py --select=E9,F63,F7,F82 --show-source --statistics
-    note: fatal-error selectors only; must report zero errors
-  # No build step exists (Flask serves a static frontend file).
+  - test
+  - lint
+  - skills
 
-schedules: [] # no cron/CI schedules in this repo
+# --- Protected paths ---------------------------------------------------------
+# Files an agent must not change without the stated condition. Check this list
+# before every edit (rule AC-03).
+protected:
+  - path: .env.example
+    rule: Names only. Plain defaults such as the port may stay; a credential never has a value here.
+  - path: docs/adr/
+    rule: Accepted decision records are never edited. Write a new record that supersedes it.
+  - path: backend/app.py
+    rule: Changes to init_db, migrate_old_friends or storage_problem can lose people's data. Follow the database-migration skill and get the owner's yes.
+  - path: railway.json
+    rule: Decides how the app is hosted. Change only with the owner's yes; the same goes for Procfile, runtime.txt, .python-version and the root app.py.
 
-protected: [] # no checked-in paths carry do-not-touch rules.
-  # Note: backend/foodtracker.db is created at runtime by init_db(); it is
-  # not in the checkout. Do not commit it if one appears locally.
+# --- Validation --------------------------------------------------------------
+validation:
+  # Longest each kind of file may be, in lines. The entry point is read at the
+  # start of every session, so it stays short and links out.
+  max_lines:
+    entry_point: 150
+    rule: 100
+    agent: 120
+    prompt: 100
+    skill: 200
+  # keep-a-changelog, or none if releases are recorded another way.
+  changelog: keep-a-changelog
