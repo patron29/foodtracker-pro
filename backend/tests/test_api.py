@@ -290,6 +290,18 @@ def test_old_account_with_short_password_can_still_log_in(client):
         assert client.post('/api/login', json={'username': 'x', 'password': 'abc'}).status_code == 200
 
 
+def test_account_and_session_from_before_flask_3_still_work(client):
+    # Written by the app on Flask 2.3.0 and Werkzeug 2.3.7 for a made-up password.
+    stored = ('pbkdf2:sha256:200000$4af1a36b25065095c26136cc867feaf4$'
+              '9d4659769943cd3f64ed4bb352f94eef3cec807ef39f4786eed9a75f57c75f69')
+    sign_up(client, 'someone')
+    run_sql('UPDATE users SET password = ?', (stored,))
+    run_sql('UPDATE tokens SET token = ?', ('ab' * 32,))
+    assert client.get('/api/food', headers={'Authorization': 'ab' * 32}).status_code == 200
+    for password, status in (('oldpass34', 200), ('oldpass35', 401)):
+        assert client.post('/api/login', json={'username': 'someone', 'password': password}).status_code == status
+
+
 def test_expired_token_is_rejected(client):
     _, auth = sign_up(client, 'alice')
     assert client.get('/api/food', headers=auth).status_code == 200
