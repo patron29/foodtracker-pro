@@ -25,6 +25,7 @@ default. Those files are thin adapters that all lead to `SKILLS.md`:
 | Assistant | Adapter | How it reaches `SKILLS.md` |
 |-----------|---------|----------------------------|
 | Claude Code | `CLAUDE.md` | Imports `SKILLS.md` and the conduct rules with `@path` lines |
+| Gemini CLI | `GEMINI.md` | Imports the same files with `@path` lines |
 | Any tool that reads `AGENTS.md` | `AGENTS.md` | Plain instructions to read the same files first |
 
 Only the first rule file under `registry.rules` is loaded every session. The

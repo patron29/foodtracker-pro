@@ -44,7 +44,8 @@ assistants:
     skills_dir: .claude/skills
     agents_dir: .claude/agents
   gemini:
-    enabled: false
+    enabled: true
+    adapter: GEMINI.md
   agents_md:
     enabled: true
     adapter: AGENTS.md

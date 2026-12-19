@@ -14,8 +14,8 @@ matching the code.
 ## Decision
 
 `SKILLS.md` is the single entry point. Rules, agents, prompts and skills live
-once, under `.skills/`. `CLAUDE.md` and `AGENTS.md` only point there. Claude
-Code's copies in `.claude/` are written by `.skills/scripts/sync.py`.
+once, under `.skills/`. `CLAUDE.md`, `GEMINI.md` and `AGENTS.md` only point
+there. Claude Code's copies in `.claude/` are written by `.skills/scripts/sync.py`.
 `.skills/scripts/validate.py` checks all of it, as a gate and in CI.
 
 ## Consequences
