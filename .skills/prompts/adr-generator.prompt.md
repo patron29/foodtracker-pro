@@ -1,49 +1,45 @@
-# ADR generator prompt — foodtracker-pro
+# Draft a decision record
 
-Draft a new Architecture Decision Record from a proposal. Fill the
-variables, then run the steps in order.
+Turn a proposal into an Architecture Decision Record (ADR) in `docs/adr/`.
+Rule DOC-07 says when one is needed.
 
-Note: this repo has no `docs/adr/` folder yet. Creating `docs/adr/`
-with a `README.md` index and a `template.md` is TODO(owner); until
-then, draft the ADR text and report it without an index row.
+## Inputs
 
-## Variables
-
-- `PROPOSAL`: the decision to record, in one paragraph.
-- `STATUS`: `Proposed` (flip to `Accepted` when agreed).
-- `DATE`: today's date, YYYY-MM-DD.
-- `NUMBER`: next free ADR number (see step 2).
+- `proposal`: the decision to record, in a paragraph. What is being chosen,
+  and what prompted it.
+- `status`: `Proposed` unless the owner has already agreed, then `Accepted`.
+- `supersedes` (optional): the number of the record this one replaces.
 
 ## Steps
 
-1. Read `SKILLS.md`, `.skills/config.yaml`,
-   `.muse/skills/foodtracker-pro/SKILL.md`, `backend/app.py`
-   (`init_db()` for the schema), and
-   `.github/workflows/test-and-deploy.yml` before drafting. Every
-   command, path, env name, number, and schedule in the ADR must come
-   from those files or from source you open — never invent; mark
-   anything uncertain as TODO(owner).
-2. Pick the next free ADR number: highest `NNNN` in the `docs/adr/`
-   index plus one, zero-padded to 4 digits. If the index does not
-   exist yet, use `0001` and note the missing index.
-3. Draft the ADR with exactly these sections:
-   `Status / Date / Context / Decision / Consequences / Alternatives
-   considered`. Status starts as `STATUS`.
-4. In Context, describe the forces using real evidence: cite the
-   routes, `app.py` line ranges, tables (`users`, `food_entries`,
-   `friends`, `tokens`), env vars (`PORT`, `USDA_API_KEY`), and the
-   Railway-vs-Render deploy ambiguity where relevant.
-5. In Decision, state the concrete mechanism: which parts of
-   `backend/app.py`, `frontend/index.html`, tables, env vars, or
-   deploy files (`Procfile`, `railway.json`, `runtime.txt`, CI
-   workflow) change. For superseding ADRs, name the superseded ADR
-   number explicitly.
-6. In Consequences, include operational follow-through: setup steps,
-   migration notes, test updates in `backend/tests/test_api.py`, and
-   `SKILLS.md` updates the decision requires.
-7. In Alternatives, record at least one rejected option with the
-   reason it lost. Do not propose architectures the repo has
-   rejected (check existing ADRs first).
-8. Add the ADR row to the index in `docs/adr/README.md` and report
-   the new file path — or, if the index does not exist, report that
-   step 8 is blocked on TODO(owner).
+1. Read `docs/adr/README.md` and `docs/adr/template.md`. Read every existing
+   record that touches the same area, and `docs/architecture/`.
+2. If an existing record already decided this, stop and say so. A changed
+   decision needs a new record that supersedes the old one (DOC-08); it is
+   never an edit.
+3. Take the next number: the highest `NNNN` in `docs/adr/` plus one, four
+   digits. Name the file `NNNN-short-title.md` in lowercase with hyphens.
+4. Copy the template and fill in every section:
+   - **Context**: the forces that make a decision necessary. Cite the real
+     files, routes, tables and numbers involved. No solution yet.
+   - **Decision**: what will be done, stated as a fact in the present tense,
+     with the mechanism: which parts change and how.
+   - **Consequences**: what gets easier, what gets harder, and what now has
+     to be done because of this: migrations, tests, documents, operations.
+   - **Alternatives considered**: at least one real alternative, and the
+     specific reason it lost. "Do nothing" counts when it was a live option.
+5. Write every fact from a file you opened (AC-02). Mark anything only the
+   owner knows as an open question for them, as DOC-02 describes.
+6. Set the date to today as `YYYY-MM-DD`.
+7. Add a row for the record to the index table in `docs/adr/README.md`.
+8. If this record supersedes another: change the old record's status line
+   to `Superseded by [NNNN](NNNN-short-title.md)`, change nothing else in
+   it, and update its row in the index.
+9. Run `python3 .skills/scripts/validate.py` and fix what it reports.
+
+## Output
+
+- The new file's path, with its status.
+- The index row you added, and any record you marked superseded.
+- Open questions for the owner, if any.
+- The validator result.

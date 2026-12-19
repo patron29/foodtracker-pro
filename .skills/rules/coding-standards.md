@@ -1,71 +1,93 @@
-# Coding standards — foodtracker-pro
+# Coding standards
 
-Always-on rules for every change. Each rule traces to a real repo file.
+Style, naming and the habits that keep this codebase easy to change. The
+first section holds for any language. The last section is where this
+project records its own conventions.
 
-## Language and strictness
+## Style and naming
 
-- Python 3.11 (`runtime.txt` pins `python-3.11.0`; CI uses setup-python
-  3.11). Backend deps pinned in `backend/requirements.txt`: Flask 3.1.3,
-  Flask-CORS 6.0.5, requests 2.33.0, pytest 9.2.0, pytest-cov 4.1.0,
-  Werkzeug 3.1.9. Keep pins exact; do not upgrade casually.
-- Lint gate: `flake8 backend/app.py --select=E9,F63,F7,F82
-  --show-source --statistics` (selectors inline in
-  `.github/workflows/test-and-deploy.yml`; there is no flake8 config
-  file). Fatal errors must be zero.
-- Change only the files the task needs. No re-architecting, renames, or
-  migrations as a side effect. The backend is one file (`backend/app.py`,
-  ~534 lines) and the frontend is one file (`frontend/index.html`,
-  ~53 KB) — keep it that way unless the owner asks for a split.
+- **CS-01** — The formatter and linter configuration in the repository is
+  the authority on style. Run them; do not argue with them, and do not
+  hand-format against them.
+- **CS-02** — Match the file you are in: its naming, its layout, its error
+  handling, its test style. Consistency with neighbours beats personal
+  preference.
+- **CS-03** — Name things for what they mean in the problem, not for their
+  type or their history. Spell words out. Use the unit in the name when a
+  number has one (`timeoutMs`, `price_cents`).
+- **CS-04** — Never weaken a compiler, type-checker or linter setting. A
+  suppression is a last resort, covers one line, and carries a comment
+  saying why it is safe.
 
-## Imports and module layout
+## Structure
 
-- Backend: everything lives in `backend/app.py` (auth, food entries,
-  friends/feed, USDA search + demo food list, static frontend serving,
-  `init_db()` schema). Tests live in `backend/tests/test_api.py` with an
-  empty `backend/tests/__init__.py` package marker. New backend code goes
-  in `app.py` next to its route group; new tests go in `test_api.py`.
-- Frontend: `frontend/index.html` holds inline CSS + React 18 via CDN
-  (`react.production.min.js`, `react-dom`, `@babel/standalone`) with
-  in-browser JSX. No build step, no bundler, no package.json — do not
-  add one unasked. PWA shell: `frontend/manifest.json`
-  (theme `#4CAF50`) + `frontend/service-worker.js`
-  (`CACHE_NAME foodtracker-v1`, cache-first for `/`, index.html,
-  manifest, icons) + `icon-192.png` / `icon-512.png`.
-- Auth boundary: API auth is a raw hex token in the `Authorization`
-  header with NO `Bearer` prefix, 30-day expiry, stored in the `tokens`
-  table. Keep that contract; clients already send it.
+- **CS-05** — A function does one thing. Keep decisions (pure code) apart
+  from actions (network, disk, clock, database) so the decisions can be
+  tested without the actions.
+- **CS-06** — Check data where it enters the system: requests, files,
+  environment, third-party responses. Check its type, its size and its
+  range. Past that boundary, trust the types.
+- **CS-07** — Handle an error where something useful can be done about it.
+  Never swallow one. An empty `catch` or a bare `except` needs a comment
+  that says why ignoring it is correct.
+- **CS-08** — Anything that can be retried or delivered twice must be safe
+  to run twice. A check followed by a write on shared state needs a guard:
+  a unique constraint, a transaction or a conditional update.
+- **CS-09** — Set a timeout on every call that leaves the process.
+- **CS-10** — Configuration comes from the environment or a config file,
+  never from constants scattered through the code. No value that differs
+  between environments is hard-coded.
 
-## Domain conventions
+## Values that are easy to get wrong
 
-Conventions below are observed in `backend/app.py` — follow them:
+- **CS-11** — Money is an integer count of the smallest unit (cents), with
+  its currency. Never floating point. Formatting happens at display time
+  only.
+- **CS-12** — Store instants in UTC and convert at the edge. Name the time
+  zone whenever a calendar date depends on one. Ranges are half-open: start
+  included, end excluded.
+- **CS-13** — Build SQL, shell commands, HTML and file paths with the
+  library's safe interface (parameters, argument lists, escaping, path
+  joins), never by gluing strings together (see SEC-04).
 
-- **Passwords:** currently unsalted SHA-256 in `hash_password`
-  (app.py:64). Do not extend this scheme to new code; new password
-  handling must use `werkzeug.security.generate_password_hash` /
-  `check_password_hash` (Werkzeug 3.1.9 is already a dependency).
-  Migrating existing hashes is TODO(owner).
-- **Nutrition values:** `meal_name` + `calories`, `protein`, `carbs`,
-  `fats` per entry; `GET /api/food/stats` aggregates per day. Validate
-  types/ranges on write and return 400s — the current `add_food`
-  (app.py:136-144) KeyErrors on missing keys, which is a bug, not a
-  pattern to copy.
-- **Dates:** `?date=` query param filters diary/stats/friend-food reads.
-  Keep the existing string format the frontend sends; do not invent a
-  new date scheme.
-- **API error shape:** JSON error bodies with the fitting status
-  (400 validation, 401 auth, 403 not-friends). Never leak raw SQLite
-  errors to clients.
-- **Logging:** no logging framework exists in the repo. Do not add
-  print-debug noise; never log tokens, passwords, or full user rows.
+## Hygiene
 
-## Third-party usage limits
+- **CS-14** — No dead code, commented-out code, debug output or stray
+  `TODO` without an owner in a commit.
+- **CS-15** — A comment says why, not what. When you change code, fix or
+  delete the comments it makes untrue.
+- **CS-16** — Add a dependency only when the standard library and existing
+  dependencies cannot reasonably do the job. Say why in the commit message.
+  Commit the lockfile.
+- **CS-17** — Logs carry a scope and an identifier, never a secret and never
+  personal data (see SEC-12).
+- **CS-18** — Do not change a public interface (an API route, a command, a
+  file format, a database column other code reads) without updating every
+  caller and recording it in `CHANGELOG.md`.
 
-- USDA FoodData Central search API: key from the `USDA_API_KEY` env var
-  (default `DEMO_KEY`). The ~100-item hard-coded demo/restaurant food
-  list in `app.py` is the fallback when the API fails — keep the
-  fallback working when touching search.
-- `CORS(app)` in app.py:12 is wide open (no origins). Do not widen it
-  further; restricting it to the deployed origin is TODO(owner).
-- React/Babel load from CDN at runtime and are NOT cached by the
-  service worker (shell only). Do not add more CDN scripts without
-  pinning versions; adding SRI hashes is TODO(owner).
+## This project's conventions
+
+- **CS-19** — The backend is one file, `backend/app.py`, and the frontend is
+  one file, `frontend/index.html`: React 18 and Babel from a CDN, JSX
+  compiled in the browser, no bundler and no `package.json`. Do not split
+  either, or add a build step, unless the owner asks.
+- **CS-20** — Two pairs of files stay identical: `frontend/` and `public/`
+  (the copy Vercel serves; `test_public_matches_frontend` checks it), and
+  `requirements.txt` and `backend/requirements.txt`. Change both.
+- **CS-21** — Code runs on Python 3.11 (`runtime.txt`, Railway) and 3.12
+  (`.python-version`, Vercel). CI tests both. Pins in `requirements.txt`
+  stay exact; they take the place of a lockfile.
+- **CS-22** — SQL runs on SQLite and Postgres. Write `?` placeholders, which
+  `PostgresCursor` translates, so no query may contain a literal `?` or `%`.
+  Put `%` wildcards in the parameters, as `search_users` does.
+- **CS-23** — Check input with `json_body`, `clean_text` and `clean_number`.
+  They raise `BadRequest`, which answers 400. Errors are JSON
+  `{"error": "..."}`: 400 input, 401 sign-in, 403 not friends, 404, 429 too
+  many attempts, 503 no database.
+- **CS-24** — `logged_at` is stored in UTC. A calendar day is the user's own:
+  `?date=YYYY-MM-DD` with `tz_offset`, the browser's `getTimezoneOffset()`,
+  through `day_range`.
+- **CS-25** — Food search falls back to the list in `get_demo_food_results`
+  when the USDA API fails. Keep the fallback working.
+- **CS-26** — The service worker is network first and never caches `/api/`.
+  Keep it so: users get the current page, and the copy is only for offline.

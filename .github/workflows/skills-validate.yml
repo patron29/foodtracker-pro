@@ -1,0 +1,27 @@
+# Checks that the agent system (.skills/, SKILLS.md, docs/) is consistent.
+# The action is pinned to an exact commit (rule SEC-15); the comment gives
+# the version that commit belongs to.
+name: skills-validate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate the agent system
+        run: python3 .skills/scripts/validate.py
+      - name: Check assistant copies are current
+        run: python3 .skills/scripts/sync.py --check
+      - name: Test the validator
+        run: python3 -m unittest discover -s .skills/scripts -p 'test_*.py'
