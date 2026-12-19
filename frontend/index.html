@@ -488,9 +488,43 @@
     <script type="text/babel">
         const { useState, useEffect } = React;
         
-        const API_URL = window.location.hostname === 'localhost' 
-            ? 'http://localhost:5000/api'
-            : '/api';
+        // The backend serves this page, so the API is always on the same origin.
+        const API_URL = '/api';
+        
+        // All signed-in requests go through here. An expired session returns to
+        // the login screen; other failures are shown instead of an empty page.
+        async function api(path, token, options = {}) {
+            let response;
+            try {
+                response = await fetch(`${API_URL}${path}`, {
+                    ...options,
+                    headers: {
+                        'Authorization': token,
+                        ...(options.body ? { 'Content-Type': 'application/json' } : {})
+                    }
+                });
+            } catch (err) {
+                throw new Error('Connection error. Check your internet connection.');
+            }
+            const data = await response.json().catch(() => null);
+            if (response.status === 401) {
+                window.dispatchEvent(new Event('session-expired'));
+                throw new Error('Please log in again.');
+            }
+            if (!response.ok || data === null) {
+                throw new Error((data && data.error) || 'Something went wrong. Please try again.');
+            }
+            return data;
+        }
+        
+        // The user's own calendar day, not the server's.
+        function todayQuery() {
+            const now = new Date();
+            const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const pad = (n) => String(n).padStart(2, '0');
+            const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+            return `date=${date}&tz_offset=${midnight.getTimezoneOffset()}`;
+        }
         
         function App() {
             const [token, setToken] = useState(localStorage.getItem('token'));
@@ -532,6 +566,11 @@
                 setToken(null);
                 setUsername(null);
             };
+            
+            useEffect(() => {
+                window.addEventListener('session-expired', handleLogout);
+                return () => window.removeEventListener('session-expired', handleLogout);
+            }, []);
             
             if (!token) {
                 return <LoginScreen setToken={setToken} setUsername={setUsername} />;
@@ -727,6 +766,7 @@
         function DiaryTab({ token }) {
             const [entries, setEntries] = useState([]);
             const [stats, setStats] = useState({});
+            const [error, setError] = useState('');
             
             useEffect(() => {
                 loadData();
@@ -734,22 +774,16 @@
             
             const loadData = async () => {
                 try {
-                    const [entriesRes, statsRes] = await Promise.all([
-                        fetch(`${API_URL}/food`, {
-                            headers: { 'Authorization': token }
-                        }),
-                        fetch(`${API_URL}/food/stats`, {
-                            headers: { 'Authorization': token }
-                        })
+                    const today = todayQuery();
+                    const [entriesData, statsData] = await Promise.all([
+                        api(`/food?${today}`, token),
+                        api(`/food/stats?${today}`, token)
                     ]);
-                    
-                    const entriesData = await entriesRes.json();
-                    const statsData = await statsRes.json();
                     
                     setEntries(entriesData);
                     setStats(statsData);
                 } catch (err) {
-                    console.error('Error loading diary:', err);
+                    setError(err.message);
                 }
             };
             
@@ -759,6 +793,7 @@
                         <h2>My Food Diary</h2>
                         <p>Track your daily nutrition</p>
                     </div>
+                    {error && <div className="error">{error}</div>}
                     
                     <div className="stats-grid">
                         <div className="stat-card">
@@ -810,6 +845,7 @@
         
         function SocialTab({ token }) {
             const [feed, setFeed] = useState([]);
+            const [error, setError] = useState('');
             
             useEffect(() => {
                 loadFeed();
@@ -817,13 +853,9 @@
             
             const loadFeed = async () => {
                 try {
-                    const response = await fetch(`${API_URL}/feed`, {
-                        headers: { 'Authorization': token }
-                    });
-                    const data = await response.json();
-                    setFeed(data);
+                    setFeed(await api('/feed', token));
                 } catch (err) {
-                    console.error('Error loading feed:', err);
+                    setError(err.message);
                 }
             };
             
@@ -833,6 +865,7 @@
                         <h2>Social Feed</h2>
                         <p>See what your friends are eating</p>
                     </div>
+                    {error && <div className="error">{error}</div>}
                     
                     <div className="food-list">
                         {feed.length === 0 ? (
@@ -868,6 +901,8 @@
         function FriendsTab({ token, selectedFriend, setSelectedFriend }) {
             const [friends, setFriends] = useState([]);
             const [friendEntries, setFriendEntries] = useState([]);
+            const [requests, setRequests] = useState([]);
+            const [error, setError] = useState('');
             
             useEffect(() => {
                 loadFriends();
@@ -881,25 +916,40 @@
             
             const loadFriends = async () => {
                 try {
-                    const response = await fetch(`${API_URL}/friends`, {
-                        headers: { 'Authorization': token }
-                    });
-                    const data = await response.json();
-                    setFriends(data);
+                    const [friendsData, requestsData] = await Promise.all([
+                        api('/friends', token),
+                        api('/friends/requests', token)
+                    ]);
+                    setFriends(friendsData);
+                    setRequests(requestsData);
                 } catch (err) {
-                    console.error('Error loading friends:', err);
+                    setError(err.message);
                 }
             };
             
             const loadFriendDiary = async () => {
                 try {
-                    const response = await fetch(`${API_URL}/friends/${selectedFriend.id}/food`, {
-                        headers: { 'Authorization': token }
-                    });
-                    const data = await response.json();
-                    setFriendEntries(data);
+                    setFriendEntries([]);
+                    setFriendEntries(await api(`/friends/${selectedFriend.id}/food`, token));
                 } catch (err) {
-                    console.error('Error loading friend diary:', err);
+                    setError(err.message);
+                }
+            };
+            
+            const changeFriendship = async (path, method) => {
+                setError('');
+                try {
+                    await api(path, token, { method });
+                    setSelectedFriend(null);
+                } catch (err) {
+                    setError(err.message);
+                }
+                loadFriends();
+            };
+            
+            const handleRemove = () => {
+                if (window.confirm(`Remove @${selectedFriend.username}? You will no longer see each other's diaries.`)) {
+                    changeFriendship(`/friends/${selectedFriend.id}`, 'DELETE');
                 }
             };
             
@@ -916,6 +966,7 @@
                         <div className="content-header">
                             <h2>@{selectedFriend.username}'s Diary</h2>
                         </div>
+                        {error && <div className="error">{error}</div>}
                         
                         <div className="food-list">
                             {friendEntries.length === 0 ? (
@@ -940,6 +991,14 @@
                                 ))
                             )}
                         </div>
+                        
+                        <button
+                            className="btn btn-secondary btn-small"
+                            onClick={handleRemove}
+                            style={{marginTop: '20px'}}
+                        >
+                            Remove Friend
+                        </button>
                     </div>
                 );
             }
@@ -950,6 +1009,33 @@
                         <h2>Friends' Diaries</h2>
                         <p>View what your friends are eating</p>
                     </div>
+                    {error && <div className="error">{error}</div>}
+                    
+                    {requests.length > 0 && (
+                        <div className="food-list" style={{marginBottom: '20px'}}>
+                            <h3>Friend Requests</h3>
+                            <p>If you accept, you can both see each other's diaries.</p>
+                            {requests.map(user => (
+                                <div key={user.id} className="search-result-item">
+                                    <span>@{user.username}</span>
+                                    <span style={{display: 'flex', gap: '8px'}}>
+                                        <button
+                                            className="btn btn-primary btn-small"
+                                            onClick={() => changeFriendship(`/friends/requests/${user.id}/accept`, 'POST')}
+                                        >
+                                            Accept
+                                        </button>
+                                        <button
+                                            className="btn btn-secondary btn-small"
+                                            onClick={() => changeFriendship(`/friends/${user.id}`, 'DELETE')}
+                                        >
+                                            Decline
+                                        </button>
+                                    </span>
+                                </div>
+                            ))}
+                        </div>
+                    )}
                     
                     <div className="friends-list">
                         {friends.length === 0 ? (
@@ -979,6 +1065,7 @@
             const [searchQuery, setSearchQuery] = useState('');
             const [searchResults, setSearchResults] = useState([]);
             const [isSearching, setIsSearching] = useState(false);
+            const [error, setError] = useState('');
             const [formData, setFormData] = useState({
                 meal_name: '',
                 calories: '',
@@ -999,10 +1086,7 @@
                 
                 setIsSearching(true);
                 try {
-                    const response = await fetch(`${API_URL}/food/search?query=${encodeURIComponent(query)}`, {
-                        headers: { 'Authorization': token }
-                    });
-                    const data = await response.json();
+                    const data = await api(`/food/search?query=${encodeURIComponent(query)}`, token);
                     setSearchResults(data.results || []);
                 } catch (err) {
                     console.error('Search error:', err);
@@ -1029,12 +1113,8 @@
                 e.preventDefault();
                 
                 try {
-                    await fetch(`${API_URL}/food`, {
+                    await api('/food', token, {
                         method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Authorization': token
-                        },
                         body: JSON.stringify({
                             ...formData,
                             calories: parseInt(formData.calories),
@@ -1047,7 +1127,7 @@
                     onClose();
                     window.location.reload();
                 } catch (err) {
-                    console.error('Error logging food:', err);
+                    setError(err.message);
                 }
             };
             
@@ -1055,6 +1135,7 @@
                 <div className="modal-overlay" onClick={onClose}>
                     <div className="modal" onClick={(e) => e.stopPropagation()}>
                         <h2>Log Food</h2>
+                        {error && <div className="error">{error}</div>}
                         
                         {/* Mode Toggle */}
                         <div style={{display: 'flex', gap: '10px', marginBottom: '20px'}}>
@@ -1258,36 +1339,40 @@
         function FriendSearch({ token, onClose }) {
             const [query, setQuery] = useState('');
             const [results, setResults] = useState([]);
+            const [message, setMessage] = useState('');
+            const [error, setError] = useState('');
             
             const handleSearch = async () => {
-                if (!query.trim()) return;
+                setMessage('');
+                setError('');
+                if (query.trim().length < 2) {
+                    setError('Type at least 2 letters of the username.');
+                    return;
+                }
                 
                 try {
-                    const response = await fetch(`${API_URL}/users/search?q=${query}`, {
-                        headers: { 'Authorization': token }
-                    });
-                    const data = await response.json();
+                    const data = await api(`/users/search?q=${encodeURIComponent(query.trim())}`, token);
                     setResults(data);
+                    if (data.length === 0) setMessage('No users found.');
                 } catch (err) {
-                    console.error('Error searching users:', err);
+                    setError(err.message);
                 }
             };
             
             const handleAdd = async (friendId) => {
+                setMessage('');
+                setError('');
                 try {
-                    await fetch(`${API_URL}/friends`, {
+                    const data = await api('/friends', token, {
                         method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Authorization': token
-                        },
                         body: JSON.stringify({ friend_id: friendId })
                     });
                     
-                    onClose();
-                    window.location.reload();
+                    setMessage(data.status === 'accepted'
+                        ? 'You are now friends.'
+                        : 'Request sent. You will see their diary once they accept.');
                 } catch (err) {
-                    console.error('Error adding friend:', err);
+                    setError(err.message);
                 }
             };
             
@@ -1295,6 +1380,8 @@
                 <div className="modal-overlay" onClick={onClose}>
                     <div className="modal" onClick={(e) => e.stopPropagation()}>
                         <h2>Add Friend</h2>
+                        {error && <div className="error">{error}</div>}
+                        {message && <p style={{marginBottom: '15px'}}>{message}</p>}
                         
                         <div className="search-box">
                             <input

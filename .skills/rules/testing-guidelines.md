@@ -8,23 +8,18 @@ Always-on rules for testing. Each rule traces to a real repo file.
   `backend/requirements.txt`). There is no pytest config file; CI runs
   the flags inline: `cd backend && pytest tests/ --cov=. --cov-report=html`
   (`.github/workflows/test-and-deploy.yml`).
-- All tests live in `backend/tests/test_api.py` (7 tests as of the
-  Dec 12, 2026 inspection): health, register, login, search auth,
-  search with auth, log food, get diary. New tests go in that file.
+- All tests live in `backend/tests/test_api.py`. New tests go in that file.
 - The frontend (`frontend/index.html`) has no tests and no test runner.
   Verify frontend changes by running the app (`cd backend && python
   app.py`) and loading `http://localhost:5000/`.
 
-## Known fixture hazard (read before running tests)
+## Test databases
 
-- The test fixture calls `init_db()` on the real dev database file
-  `backend/foodtracker.db` with fixed usernames (`testuser`,
-  `testuser2`, …). A second run against the same file can fail on
-  UNIQUE conflicts. Prefer a fresh checkout copy or a temp DB for
-  test runs, and never treat "fails on rerun against a dirty DB" as a
-  code regression without checking the DB state first.
-- Pointing tests at a temp DB via env var or fixture is TODO(owner);
-  until then, document which DB file a test run used when reporting.
+- The `client` fixture gives every test an empty throwaway database and runs
+  it twice: SQLite in a temporary folder, and Postgres when
+  `TEST_DATABASE_URL` points at a local test database. CI always runs both.
+- Tests never touch `foodtracker.db` or the database in `DATABASE_URL`, and
+  never call the live USDA API.
 
 ## What to test
 
