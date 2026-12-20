@@ -2,21 +2,54 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#4CAF50">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0d5230">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="FoodTracker">
     <title>FoodTracker - Social Food Diary</title>
     
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icon-192.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..800&display=swap">
     
     <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
     <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
     
     <style>
+        /* Green is the app. Tomato, grain and avocado are protein, carbs and
+           fat, and are used for nothing else. */
+        :root {
+            --page: #ffffff;
+            --soft: #eaf4ec;
+            --line: #c9dccd;
+            --ink: #10271a;
+            --muted: #4d6355;
+            --green: #0d5230;
+            --on-green: #ffffff;
+            --link: #0d5230;
+            --bad: #b3261e;
+            --protein: #e5533d;
+            --carbs: #f5bf3b;
+            --fats: #8fbf4d;
+            color-scheme: light dark;
+        }
+        
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --page: #0d1a12;
+                --soft: #182b1f;
+                --line: #345040;
+                --ink: #eff7f1;
+                --muted: #a9c0b0;
+                --link: #8fdcae;
+                --bad: #ff9d93;
+            }
+        }
+        
         * {
             margin: 0;
             padding: 0;
@@ -24,469 +57,533 @@
         }
         
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-            background: #f5f5f5;
-            -webkit-font-smoothing: antialiased;
-            -moz-osx-font-smoothing: grayscale;
-            overflow-x: hidden;
+            font-family: 'Gabarito', system-ui, sans-serif;
+            font-size: 17px;
+            line-height: 1.4;
+            font-variant-numeric: tabular-nums;
+            background: var(--page);
+            color: var(--ink);
         }
         
-        #root {
-            min-height: 100vh;
+        h1, h2, h3 {
+            line-height: 1.1;
+            font-weight: 700;
         }
         
-        .login-container {
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        h2 {
+            font-size: 24px;
         }
         
-        .login-box {
-            background: white;
-            padding: 40px 30px;
-            border-radius: 20px;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-            width: 100%;
-            max-width: 400px;
+        ul {
+            list-style: none;
         }
         
-        .login-box h1 {
-            color: #333;
-            margin-bottom: 30px;
-            text-align: center;
-            font-size: 28px;
+        :focus-visible {
+            outline: 3px solid var(--carbs);
+            outline-offset: 2px;
         }
         
-        .form-group {
-            margin-bottom: 20px;
-        }
-        
-        .form-group label {
-            display: block;
-            margin-bottom: 8px;
-            color: #555;
-            font-weight: 500;
-        }
-        
-        .form-group input {
-            width: 100%;
-            padding: 15px;
-            border: 2px solid #e0e0e0;
-            border-radius: 10px;
-            font-size: 16px;
-            transition: border 0.3s;
-        }
-        
-        .form-group input:focus {
-            outline: none;
-            border-color: #667eea;
-        }
-        
-        .btn {
-            width: 100%;
-            padding: 15px;
-            border: none;
-            border-radius: 10px;
-            font-size: 16px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: transform 0.2s, box-shadow 0.2s;
-            -webkit-tap-highlight-color: transparent;
-        }
-        
-        .btn:active {
-            transform: scale(0.98);
-        }
-        
-        .btn-primary {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            margin-bottom: 10px;
-        }
-        
-        .btn-secondary {
-            background: white;
-            color: #667eea;
-            border: 2px solid #667eea;
+        .muted {
+            color: var(--muted);
         }
         
         .error {
-            background: #fee;
-            color: #c00;
-            padding: 12px;
-            border-radius: 8px;
-            margin-bottom: 15px;
-            text-align: center;
+            color: var(--bad);
+            margin: 12px 0;
         }
         
-        .main-app {
-            display: flex;
-            min-height: 100vh;
+        .loading {
+            padding: 40px 20px;
         }
         
-        .sidebar {
-            width: 280px;
-            background: white;
-            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
-            padding: 20px;
-            position: fixed;
-            height: 100vh;
-            overflow-y: auto;
-        }
+        /* Buttons and fields */
         
-        .sidebar h2 {
-            color: #333;
-            margin-bottom: 10px;
-            font-size: 24px;
-        }
-        
-        .sidebar .username {
-            color: #666;
-            margin-bottom: 30px;
-            font-size: 14px;
-        }
-        
-        .nav-tabs {
-            list-style: none;
-            margin-bottom: 30px;
-        }
-        
-        .nav-tabs li {
-            margin-bottom: 5px;
-        }
-        
-        .nav-tabs button {
-            width: 100%;
-            padding: 15px;
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 48px;
+            padding: 0 20px;
+            border: 2px solid var(--link);
+            border-radius: 24px;
             background: transparent;
-            border: none;
-            text-align: left;
-            border-radius: 10px;
+            color: var(--link);
+            font: inherit;
+            font-weight: 600;
             cursor: pointer;
-            font-size: 16px;
-            color: #666;
-            transition: all 0.3s;
-            -webkit-tap-highlight-color: transparent;
         }
         
-        .nav-tabs button.active {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
+        .btn-main {
+            background: var(--green);
+            border-color: var(--green);
+            color: var(--on-green);
+        }
+        
+        .btn-wide {
+            width: 100%;
+        }
+        
+        .btn-danger {
+            background: var(--bad);
+            border-color: var(--bad);
+            color: var(--page);
+        }
+        
+        .btn:disabled {
+            opacity: 0.55;
+            cursor: default;
+        }
+        
+        .btn-text {
+            min-height: 44px;
+            border: none;
+            background: none;
+            color: var(--link);
+            font: inherit;
+            font-weight: 600;
+            text-decoration: underline;
+            text-underline-offset: 4px;
+            cursor: pointer;
+        }
+        
+        .field {
+            margin-bottom: 16px;
+        }
+        
+        .field label {
+            display: block;
+            margin-bottom: 4px;
             font-weight: 600;
         }
         
-        .nav-tabs button:not(.active):hover {
-            background: #f5f5f5;
-        }
-        
-        .sidebar-btn {
+        .field input {
             width: 100%;
-            margin-bottom: 10px;
+            min-width: 0;
+            height: 50px;
+            padding: 0 14px;
+            border: 2px solid var(--muted);
+            border-radius: 12px;
+            background: var(--page);
+            color: var(--ink);
+            font: inherit;
         }
         
-        .content {
-            margin-left: 280px;
-            padding: 30px;
-            flex: 1;
-            max-width: calc(100vw - 280px);
+        .field .hint {
+            margin-top: 4px;
+            font-size: 15px;
         }
         
-        .content-header {
-            margin-bottom: 30px;
-        }
-        
-        .content-header h2 {
-            color: #333;
-            font-size: 28px;
-            margin-bottom: 10px;
-        }
-        
-        .content-header p {
-            color: #666;
-        }
-        
-        .stats-grid {
+        .three {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 20px;
-            margin-bottom: 30px;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
         }
         
-        .stat-card {
-            background: white;
-            padding: 25px;
-            border-radius: 15px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
-        }
+        /* Protein, carbs and fat */
         
-        .stat-card h3 {
-            color: #666;
-            font-size: 14px;
-            margin-bottom: 10px;
-            font-weight: 500;
-        }
-        
-        .stat-card .value {
-            font-size: 32px;
-            font-weight: 700;
-            color: #333;
-        }
-        
-        .stat-card .unit {
-            font-size: 16px;
-            color: #999;
-            margin-left: 5px;
-        }
-        
-        .food-list {
-            background: white;
-            border-radius: 15px;
-            padding: 20px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
-        }
-        
-        .food-list h3 {
-            color: #333;
-            margin-bottom: 20px;
-            font-size: 20px;
-        }
-        
-        .food-item {
-            padding: 20px;
-            border-bottom: 1px solid #eee;
-        }
-        
-        .food-item:last-child {
-            border-bottom: none;
-        }
-        
-        .food-item h4 {
-            color: #333;
-            margin-bottom: 10px;
-            font-size: 18px;
-        }
-        
-        .food-item .macros {
+        .split {
             display: flex;
-            gap: 20px;
-            color: #666;
-            font-size: 14px;
-            margin-bottom: 5px;
+            gap: 3px;
+            height: 10px;
+            margin: 8px 0 6px;
+            border-radius: 5px;
+            overflow: hidden;
         }
         
-        .food-item .time {
-            color: #999;
-            font-size: 13px;
+        .split span {
+            min-width: 3px;
         }
         
-        .food-item .notes {
-            color: #666;
-            font-size: 14px;
-            margin-top: 10px;
-            font-style: italic;
+        .protein { background: var(--protein); }
+        .carbs { background: var(--carbs); }
+        .fats { background: var(--fats); }
+        
+        .macros {
+            font-size: 15px;
+            color: var(--muted);
         }
         
-        .modal-overlay {
+        /* Log in */
+        
+        .login {
+            min-height: 100dvh;
+            display: grid;
+            align-content: center;
+            background: var(--green);
+            color: var(--on-green);
+            padding: 32px 20px;
+        }
+        
+        .login > div {
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+        
+        .login h1 {
+            font-size: clamp(44px, 13vw, 60px);
+            font-weight: 800;
+            line-height: 0.98;
+        }
+        
+        .login .intro {
+            font-size: 19px;
+            margin: 12px 0 28px;
+        }
+        
+        .login form {
+            background: var(--page);
+            color: var(--ink);
+            border-radius: 20px;
+            padding: 24px 20px;
+        }
+        
+        .login h2 {
+            margin-bottom: 18px;
+        }
+        
+        .login .switch {
+            display: block;
+            margin: 12px auto 0;
+            color: var(--on-green);
+        }
+        
+        /* Layout: menu along the bottom on a phone, at the side when wide */
+        
+        .app {
+            padding-bottom: calc(72px + env(safe-area-inset-bottom));
+        }
+        
+        .menu {
             position: fixed;
-            top: 0;
+            z-index: 10;
             left: 0;
             right: 0;
             bottom: 0;
-            background: rgba(0,0,0,0.7);
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            background: var(--page);
+            border-top: 1px solid var(--line);
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        
+        .menu button {
             display: flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
-            z-index: 1000;
-            padding: 20px;
-        }
-        
-        .modal {
-            background: white;
-            padding: 30px;
-            border-radius: 20px;
-            width: 100%;
-            max-width: 500px;
-            max-height: 90vh;
-            overflow-y: auto;
-        }
-        
-        .modal h2 {
-            color: #333;
-            margin-bottom: 25px;
-            font-size: 24px;
-        }
-        
-        .modal .form-row {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 15px;
-            margin-bottom: 20px;
-        }
-        
-        .modal .form-group {
-            margin-bottom: 20px;
-        }
-        
-        .modal-buttons {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            margin-top: 25px;
-        }
-        
-        .friends-list {
-            display: grid;
-            gap: 15px;
-        }
-        
-        .friend-card {
-            background: white;
-            padding: 20px;
-            border-radius: 15px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            cursor: pointer;
-            transition: transform 0.2s, box-shadow 0.2s;
-        }
-        
-        .friend-card:active {
-            transform: scale(0.98);
-        }
-        
-        .friend-card h3 {
-            color: #333;
-            font-size: 18px;
-        }
-        
-        .friend-card .arrow {
-            color: #667eea;
-            font-size: 20px;
-        }
-        
-        .search-box {
-            position: relative;
-            margin-bottom: 20px;
-        }
-        
-        .search-box input {
-            width: 100%;
-            padding: 15px;
-            border: 2px solid #e0e0e0;
-            border-radius: 10px;
-            font-size: 16px;
-        }
-        
-        .search-results {
-            background: white;
-            border-radius: 10px;
-            margin-top: 10px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-            max-height: 300px;
-            overflow-y: auto;
-        }
-        
-        .search-result-item {
-            padding: 15px;
-            border-bottom: 1px solid #eee;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        
-        .search-result-item:last-child {
-            border-bottom: none;
-        }
-        
-        .btn-small {
-            padding: 8px 20px;
-            font-size: 14px;
-            border-radius: 8px;
-        }
-        
-        .empty-state {
-            text-align: center;
-            padding: 60px 20px;
-            color: #999;
-        }
-        
-        .empty-state h3 {
-            font-size: 20px;
-            margin-bottom: 10px;
-        }
-        
-        .install-prompt {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 20px;
-            border-radius: 15px;
-            margin-bottom: 20px;
-            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.3);
-        }
-        
-        .install-prompt h3 {
-            margin-bottom: 10px;
-            font-size: 18px;
-        }
-        
-        .install-prompt p {
-            margin-bottom: 15px;
-            opacity: 0.9;
-            font-size: 14px;
-        }
-        
-        .install-prompt button {
-            background: white;
-            color: #667eea;
+            gap: 2px;
+            height: 64px;
             border: none;
-            padding: 12px 24px;
-            border-radius: 8px;
+            background: none;
+            color: var(--muted);
+            font: inherit;
+            font-size: 14px;
             font-weight: 600;
             cursor: pointer;
-            -webkit-tap-highlight-color: transparent;
         }
         
-        @media (max-width: 768px) {
-            .sidebar {
-                width: 100%;
-                height: auto;
-                position: relative;
-                padding-bottom: 10px;
+        .menu button[aria-current] {
+            color: var(--ink);
+            box-shadow: inset 0 4px 0 var(--link);
+        }
+        
+        .menu .add {
+            background: var(--green);
+            color: var(--on-green);
+        }
+        
+        .menu .brand {
+            display: none;
+        }
+        
+        .top {
+            background: var(--green);
+            color: var(--on-green);
+            padding: 24px 20px 28px;
+        }
+        
+        .wrap {
+            width: 100%;
+            max-width: 720px;
+            margin: 0 auto;
+        }
+        
+        .top h1 {
+            font-size: 22px;
+        }
+        
+        .top .big {
+            font-size: clamp(64px, 20vw, 104px);
+            font-weight: 800;
+            line-height: 0.95;
+            margin-top: 10px;
+        }
+        
+        .top .big small {
+            font-size: 22px;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+        
+        .top .split {
+            height: 22px;
+            border-radius: 11px;
+            margin: 20px 0 12px;
+        }
+        
+        .top .split.none {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        .legend {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+        
+        .legend dd {
+            font-size: 26px;
+            font-weight: 700;
+            line-height: 1.1;
+        }
+        
+        .legend dt {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .legend dt::before {
+            content: '';
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--dot);
+        }
+        
+        .page {
+            padding: 24px 20px;
+        }
+        
+        .page > * + * {
+            margin-top: 32px;
+        }
+        
+        .page h1 {
+            font-size: 40px;
+            font-weight: 800;
+        }
+        
+        .page h1 + p {
+            margin-top: 8px;
+        }
+        
+        .row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 14px 0;
+            border-bottom: 1px solid var(--line);
+        }
+        
+        .row .actions {
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        
+        .name {
+            font-size: 19px;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+        
+        button.row {
+            width: 100%;
+            min-height: 64px;
+            border-width: 0 0 1px;
+            border-radius: 0;
+            background: none;
+            color: inherit;
+            font: inherit;
+            text-align: left;
+            cursor: pointer;
+        }
+        
+        button.row:hover .name {
+            text-decoration: underline;
+        }
+        
+        .meal {
+            padding: 16px 0;
+            border-bottom: 1px solid var(--line);
+        }
+        
+        .meal-top {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+        }
+        
+        .meal-top strong {
+            flex-shrink: 0;
+            font-size: 22px;
+            line-height: 1.2;
+        }
+        
+        .meal-top strong small {
+            font-size: 15px;
+            font-weight: 500;
+        }
+        
+        .meal p {
+            overflow-wrap: anywhere;
+        }
+        
+        .meal .split.none {
+            display: none;
+        }
+        
+        .install {
+            background: var(--soft);
+            border-radius: 16px;
+            padding: 18px;
+        }
+        
+        .install div {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        
+        .empty .btn {
+            margin-top: 16px;
+        }
+        
+        .back {
+            margin-left: -2px;
+        }
+        
+        /* Panels over the page */
+        
+        dialog {
+            width: 100%;
+            max-width: none;
+            max-height: 92dvh;
+            margin: auto 0 0;
+            border: none;
+            border-radius: 20px 20px 0 0;
+            background: var(--page);
+            color: var(--ink);
+            overflow-y: auto;
+        }
+        
+        dialog::backdrop {
+            background: rgba(6, 22, 13, 0.7);
+        }
+        
+        .panel {
+            padding: 18px 20px calc(20px + env(safe-area-inset-bottom));
+        }
+        
+        .panel-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+        
+        .panel-top h2 {
+            font-size: 28px;
+        }
+        
+        @media (min-width: 800px) {
+            .app {
+                display: grid;
+                grid-template-columns: 240px 1fr;
+                padding-bottom: 0;
             }
             
-            .content {
-                margin-left: 0;
-                max-width: 100vw;
-                padding: 20px;
-            }
-            
-            .main-app {
+            .menu {
+                position: sticky;
+                top: 0;
+                height: 100vh;
+                display: flex;
                 flex-direction: column;
+                gap: 4px;
+                padding: 24px 16px;
+                border-top: none;
+                border-right: 1px solid var(--line);
             }
             
-            .modal {
-                padding: 20px;
+            .menu .brand {
+                display: block;
+                font-size: 26px;
+                font-weight: 800;
+                margin: 0 12px 20px;
             }
             
-            .modal .form-row {
-                grid-template-columns: 1fr;
+            .menu button {
+                flex-direction: row;
+                justify-content: flex-start;
+                gap: 12px;
+                height: 50px;
+                padding: 0 14px;
+                border-radius: 25px;
+                font-size: 17px;
             }
             
-            .stats-grid {
-                grid-template-columns: 1fr 1fr;
+            .menu button[aria-current] {
+                background: var(--soft);
+                box-shadow: none;
+            }
+            
+            .menu .add {
+                order: -1;
+                margin-bottom: 12px;
+            }
+            
+            .menu .brand {
+                order: -2;
+            }
+            
+            .top, .page {
+                padding-left: 48px;
+                padding-right: 48px;
+            }
+            
+            .page {
+                max-width: 816px; /* lines up with .wrap inside .top */
+            }
+            
+            dialog {
+                max-width: 520px;
+                margin: auto;
+                border-radius: 20px;
+            }
+            
+            .panel {
+                padding: 24px 28px 28px;
+            }
+        }
+        
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                animation: none !important;
+                transition: none !important;
             }
         }
     </style>
 </head>
 <body>
-    <div id="root"></div>
+    <div id="root"><p class="loading">Opening FoodTracker…</p></div>
+    <noscript><p class="loading">FoodTracker needs JavaScript.</p></noscript>
     
     <script type="text/babel">
-        const { useState, useEffect } = React;
+        const { useState, useEffect, useLayoutEffect, useRef } = React;
         
         // The backend serves this page, so the API is always on the same origin.
         const API_URL = '/api';
@@ -592,10 +689,12 @@
             const [isLogin, setIsLogin] = useState(true);
             const [formData, setFormData] = useState({ username: '', password: '' });
             const [error, setError] = useState('');
+            const [busy, setBusy] = useState(false);
             
             const handleSubmit = async (e) => {
                 e.preventDefault();
                 setError('');
+                setBusy(true);
                 
                 try {
                     const response = await fetch(`${API_URL}/${isLogin ? 'login' : 'register'}`, {
@@ -615,156 +714,268 @@
                         setError(data.error);
                     }
                 } catch (err) {
-                    setError('Connection error. Make sure backend is running.');
+                    setError('Could not connect. Check your internet connection and try again.');
                 }
+                setBusy(false);
             };
             
             return (
-                <div className="login-container">
-                    <div className="login-box">
-                        <h1>🍽️ FoodTracker</h1>
-                        {error && <div className="error">{error}</div>}
+                <main className="login">
+                    <div>
+                        <h1>What did you eat today?</h1>
+                        <p className="intro">Keep a food diary and share it with friends.</p>
                         <form onSubmit={handleSubmit}>
-                            <div className="form-group">
-                                <label>Username</label>
-                                <input
-                                    type="text"
-                                    value={formData.username}
-                                    onChange={(e) => setFormData({...formData, username: e.target.value})}
-                                    required
-                                />
-                            </div>
-                            <div className="form-group">
-                                <label>Password</label>
-                                <input
-                                    type="password"
-                                    value={formData.password}
-                                    onChange={(e) => setFormData({...formData, password: e.target.value})}
-                                    required
-                                />
-                            </div>
-                            <button type="submit" className="btn btn-primary">
-                                {isLogin ? 'Log In' : 'Register'}
-                            </button>
-                            <button
-                                type="button"
-                                className="btn btn-secondary"
-                                onClick={() => setIsLogin(!isLogin)}
-                            >
-                                {isLogin ? 'Create Account' : 'Back to Login'}
+                            <h2>{isLogin ? 'Log in' : 'Create an account'}</h2>
+                            <Field
+                                id="username"
+                                label="Username"
+                                autoComplete="username"
+                                autoCapitalize="none"
+                                hint={isLogin ? '' : '3 to 30 letters, numbers, dots, dashes or underscores'}
+                                value={formData.username}
+                                onChange={(username) => setFormData({...formData, username})}
+                                required
+                            />
+                            <Field
+                                id="password"
+                                label="Password"
+                                type="password"
+                                autoComplete={isLogin ? 'current-password' : 'new-password'}
+                                hint={isLogin ? '' : 'At least 8 characters'}
+                                value={formData.password}
+                                onChange={(password) => setFormData({...formData, password})}
+                                required
+                            />
+                            <Problem>{error}</Problem>
+                            <button type="submit" className="btn btn-main btn-wide" disabled={busy}>
+                                {busy ? 'One moment…' : isLogin ? 'Log in' : 'Create account'}
                             </button>
                         </form>
+                        <button
+                            type="button"
+                            className="btn-text switch"
+                            onClick={() => {
+                                setIsLogin(!isLogin);
+                                setError('');
+                            }}
+                        >
+                            {isLogin ? 'New here? Create an account' : 'Have an account? Log in'}
+                        </button>
                     </div>
+                </main>
+            );
+        }
+        
+        // --- Small parts used by every screen ---------------------------------
+        
+        function Field({ id, label, hint, onChange, ...input }) {
+            return (
+                <div className="field">
+                    <label htmlFor={id}>{label}</label>
+                    <input
+                        id={id}
+                        aria-describedby={hint ? `${id}-hint` : undefined}
+                        onChange={(e) => onChange(e.target.value)}
+                        {...input}
+                    />
+                    {hint && <p id={`${id}-hint`} className="hint muted">{hint}</p>}
                 </div>
             );
         }
+        
+        function Problem({ children }) {
+            return <div role="alert">{children && <p className="error">{children}</p>}</div>;
+        }
+        
+        // A panel over the page. The browser's own dialog keeps the keyboard
+        // inside it and closes it on Escape.
+        function Panel({ title, onClose, children }) {
+            const ref = useRef(null);
+            
+            useLayoutEffect(() => {
+                const dialog = ref.current;
+                dialog.showModal();
+                dialog.querySelector('input').focus();
+                document.body.style.overflow = 'hidden';
+                return () => {
+                    document.body.style.overflow = '';
+                    dialog.close();
+                };
+            }, []);
+            
+            return (
+                <dialog
+                    ref={ref}
+                    aria-label={title}
+                    onCancel={(e) => {
+                        e.preventDefault();
+                        onClose();
+                    }}
+                    onClick={(e) => e.target === ref.current && onClose()}
+                >
+                    <div className="panel">
+                        <div className="panel-top">
+                            <h2>{title}</h2>
+                            <button type="button" className="btn-text" onClick={onClose}>Close</button>
+                        </div>
+                        {children}
+                    </div>
+                </dialog>
+            );
+        }
+        
+        // How the calories split over protein, carbs and fat (4, 4 and 9 per gram).
+        function Split({ protein, carbs, fats }) {
+            const parts = { protein: (protein || 0) * 4, carbs: (carbs || 0) * 4, fats: (fats || 0) * 9 };
+            const names = Object.keys(parts).filter((name) => parts[name] > 0);
+            return (
+                <div aria-hidden="true" className={names.length ? 'split' : 'split none'}>
+                    {names.map((name) => <span key={name} className={name} style={{flexGrow: parts[name]}}></span>)}
+                </div>
+            );
+        }
+        
+        function MacroText({ food }) {
+            return (
+                <p className="macros">{food.protein} g protein, {food.carbs} g carbs, {food.fats} g fat</p>
+            );
+        }
+        
+        function Meal({ entry }) {
+            const time = new Date(entry.logged_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+            return (
+                <li className="meal">
+                    <div className="meal-top">
+                        <p className="name">{entry.meal_name}</p>
+                        <strong>{entry.calories} <small>cal</small></strong>
+                    </div>
+                    <p className="macros">{entry.username ? `${entry.username}, ` : ''}{time}</p>
+                    <Split {...entry} />
+                    <MacroText food={entry} />
+                    {entry.notes && <p>{entry.notes}</p>}
+                </li>
+            );
+        }
+        
+        // Meals of several days, newest first, under a heading for each day.
+        function MealsByDay({ entries }) {
+            const days = [];
+            entries.forEach((entry) => {
+                const day = dayName(new Date(entry.logged_at));
+                if (!days.length || days[days.length - 1].day !== day) days.push({ day, meals: [] });
+                days[days.length - 1].meals.push(entry);
+            });
+            return days.map(({ day, meals }) => (
+                <section key={day}>
+                    <h2>{day}</h2>
+                    <ul>{meals.map((entry) => <Meal key={entry.id} entry={entry} />)}</ul>
+                </section>
+            ));
+        }
+        
+        function dayName(date) {
+            const yesterday = new Date();
+            yesterday.setDate(yesterday.getDate() - 1);
+            if (date.toDateString() === new Date().toDateString()) return 'Today';
+            if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
+            return date.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+        }
+        
+        function Icon({ d }) {
+            return (
+                <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
+            );
+        }
+        
+        const TABS = [
+            { id: 'diary', label: 'Diary', d: 'M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM9 8h6M9 12h6' },
+            { id: 'social', label: 'Feed', d: 'M4 6h16M4 12h16M4 18h10' },
+            { id: 'friends', label: 'Friends', d: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20a6 6 0 0 1 12 0M16 4.5a3.5 3.5 0 0 1 0 6M18 14.5a6 6 0 0 1 3 5.5' }
+        ];
+        
+        // --- Screens -----------------------------------------------------------
         
         function MainApp({ token, username, onLogout, showInstallPrompt, onInstall, onDismissInstall }) {
             const [activeTab, setActiveTab] = useState('diary');
             const [showFoodForm, setShowFoodForm] = useState(false);
             const [showFriendSearch, setShowFriendSearch] = useState(false);
             const [selectedFriend, setSelectedFriend] = useState(null);
+            const [mealsLogged, setMealsLogged] = useState(0);
+            
+            const openTab = (id) => {
+                setActiveTab(id);
+                setSelectedFriend(null);
+                window.scrollTo(0, 0);
+            };
             
             return (
-                <div className="main-app">
-                    <div className="sidebar">
-                        <h2>FoodTracker</h2>
-                        <div className="username">@{username}</div>
-                        
-                        <ul className="nav-tabs">
-                            <li>
-                                <button
-                                    className={activeTab === 'diary' ? 'active' : ''}
-                                    onClick={() => setActiveTab('diary')}
-                                >
-                                    📖 My Diary
-                                </button>
-                            </li>
-                            <li>
-                                <button
-                                    className={activeTab === 'social' ? 'active' : ''}
-                                    onClick={() => setActiveTab('social')}
-                                >
-                                    🌐 Social Feed
-                                </button>
-                            </li>
-                            <li>
-                                <button
-                                    className={activeTab === 'friends' ? 'active' : ''}
-                                    onClick={() => setActiveTab('friends')}
-                                >
-                                    👥 Friends' Diaries
-                                </button>
-                            </li>
-                        </ul>
-                        
-                        <button 
-                            className="btn btn-primary sidebar-btn"
-                            onClick={() => setShowFoodForm(true)}
-                        >
-                            + Log Food
+                <div className="app">
+                    <nav className="menu" aria-label="Main">
+                        <p className="brand">FoodTracker</p>
+                        {TABS.map((tab) => (
+                            <button
+                                key={tab.id}
+                                type="button"
+                                aria-current={activeTab === tab.id ? 'page' : undefined}
+                                onClick={() => openTab(tab.id)}
+                            >
+                                <Icon d={tab.d} />
+                                {tab.label}
+                            </button>
+                        ))}
+                        <button type="button" className="add" onClick={() => setShowFoodForm(true)}>
+                            <Icon d="M12 5v14M5 12h14" />
+                            Log food
                         </button>
-                        
-                        <button 
-                            className="btn btn-secondary sidebar-btn"
-                            onClick={() => setShowFriendSearch(true)}
-                        >
-                            + Add Friend
-                        </button>
-                        
-                        <button 
-                            className="btn btn-secondary sidebar-btn"
-                            onClick={onLogout}
-                        >
-                            Logout
-                        </button>
-                    </div>
+                    </nav>
                     
-                    <div className="content">
-                        {showInstallPrompt && (
-                            <div className="install-prompt">
-                                <h3>📱 Install FoodTracker</h3>
-                                <p>Add to your home screen for quick access and offline use!</p>
-                                <button onClick={onInstall}>Install Now</button>
-                                <button 
-                                    onClick={onDismissInstall}
-                                    style={{marginLeft: '10px', background: 'transparent', color: 'white', border: '1px solid white'}}
-                                >
-                                    Maybe Later
-                                </button>
-                            </div>
+                    <main>
+                        {activeTab === 'diary' && (
+                            <DiaryTab key={mealsLogged} token={token} onLogFood={() => setShowFoodForm(true)}>
+                                {showInstallPrompt && (
+                                    <div className="install">
+                                        <h2>Put FoodTracker on your home screen</h2>
+                                        <div>
+                                            <button type="button" className="btn btn-main" onClick={onInstall}>Install</button>
+                                            <button type="button" className="btn" onClick={onDismissInstall}>Not now</button>
+                                        </div>
+                                    </div>
+                                )}
+                            </DiaryTab>
                         )}
-                        
-                        {activeTab === 'diary' && <DiaryTab token={token} />}
-                        {activeTab === 'social' && <SocialTab token={token} />}
+                        {activeTab === 'social' && <SocialTab token={token} onAddFriend={() => setShowFriendSearch(true)} />}
                         {activeTab === 'friends' && (
-                            <FriendsTab 
-                                token={token} 
+                            <FriendsTab
+                                token={token}
+                                username={username}
+                                onLogout={onLogout}
+                                onAddFriend={() => setShowFriendSearch(true)}
                                 selectedFriend={selectedFriend}
                                 setSelectedFriend={setSelectedFriend}
                             />
                         )}
-                        
-                        {showFoodForm && (
-                            <FoodForm 
-                                token={token}
-                                onClose={() => setShowFoodForm(false)}
-                            />
-                        )}
-                        
-                        {showFriendSearch && (
-                            <FriendSearch
-                                token={token}
-                                onClose={() => setShowFriendSearch(false)}
-                            />
-                        )}
-                    </div>
+                    </main>
+                    
+                    {showFoodForm && (
+                        <FoodForm
+                            token={token}
+                            onClose={() => setShowFoodForm(false)}
+                            onSaved={() => {
+                                setShowFoodForm(false);
+                                setMealsLogged((n) => n + 1);
+                                openTab('diary');
+                            }}
+                        />
+                    )}
+                    
+                    {showFriendSearch && <FriendSearch token={token} onClose={() => setShowFriendSearch(false)} />}
                 </div>
             );
         }
         
-        function DiaryTab({ token }) {
-            const [entries, setEntries] = useState([]);
+        function DiaryTab({ token, onLogFood, children }) {
+            const [entries, setEntries] = useState(null);
             const [stats, setStats] = useState({});
             const [error, setError] = useState('');
             
@@ -789,62 +1000,46 @@
             
             return (
                 <div>
-                    <div className="content-header">
-                        <h2>My Food Diary</h2>
-                        <p>Track your daily nutrition</p>
-                    </div>
-                    {error && <div className="error">{error}</div>}
+                    <header className="top">
+                        <div className="wrap">
+                            <h1>{new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}</h1>
+                            <p className="big">
+                                {entries ? (stats.total_calories || 0).toLocaleString() : '–'}<small>calories</small>
+                            </p>
+                            <Split protein={stats.total_protein} carbs={stats.total_carbs} fats={stats.total_fats} />
+                            <dl className="legend">
+                                {[['protein', 'Protein'], ['carbs', 'Carbs'], ['fats', 'Fat']].map(([key, label]) => (
+                                    <div key={key}>
+                                        <dt style={{'--dot': `var(--${key})`}}>{label}</dt>
+                                        <dd>{entries ? stats[`total_${key}`] || 0 : '–'} g</dd>
+                                    </div>
+                                ))}
+                            </dl>
+                        </div>
+                    </header>
                     
-                    <div className="stats-grid">
-                        <div className="stat-card">
-                            <h3>Calories</h3>
-                            <div className="value">{stats.total_calories || 0}<span className="unit">kcal</span></div>
-                        </div>
-                        <div className="stat-card">
-                            <h3>Protein</h3>
-                            <div className="value">{stats.total_protein || 0}<span className="unit">g</span></div>
-                        </div>
-                        <div className="stat-card">
-                            <h3>Carbs</h3>
-                            <div className="value">{stats.total_carbs || 0}<span className="unit">g</span></div>
-                        </div>
-                        <div className="stat-card">
-                            <h3>Fats</h3>
-                            <div className="value">{stats.total_fats || 0}<span className="unit">g</span></div>
-                        </div>
-                    </div>
-                    
-                    <div className="food-list">
-                        <h3>Today's Meals</h3>
-                        {entries.length === 0 ? (
-                            <div className="empty-state">
-                                <h3>No meals logged today</h3>
-                                <p>Click "+ Log Food" to add your first meal</p>
+                    <div className="page wrap">
+                        {children}
+                        <Problem>{error}</Problem>
+                        {entries && (entries.length === 0 ? (
+                            <div className="empty">
+                                <h2>Nothing logged yet today</h2>
+                                <p className="muted">Search for a food or type in your own numbers.</p>
+                                <button type="button" className="btn btn-main" onClick={onLogFood}>Log your first meal</button>
                             </div>
                         ) : (
-                            entries.map(entry => (
-                                <div key={entry.id} className="food-item">
-                                    <h4>{entry.meal_name}</h4>
-                                    <div className="macros">
-                                        <span>🔥 {entry.calories} cal</span>
-                                        <span>💪 {entry.protein}g protein</span>
-                                        <span>🌾 {entry.carbs}g carbs</span>
-                                        <span>🥑 {entry.fats}g fats</span>
-                                    </div>
-                                    <div className="time">
-                                        {new Date(entry.logged_at).toLocaleString()}
-                                    </div>
-                                    {entry.notes && <div className="notes">{entry.notes}</div>}
-                                </div>
-                            ))
-                        )}
+                            <section>
+                                <h2>Today's meals</h2>
+                                <ul>{entries.map((entry) => <Meal key={entry.id} entry={entry} />)}</ul>
+                            </section>
+                        ))}
                     </div>
                 </div>
             );
         }
         
-        function SocialTab({ token }) {
-            const [feed, setFeed] = useState([]);
+        function SocialTab({ token, onAddFriend }) {
+            const [feed, setFeed] = useState(null);
             const [error, setError] = useState('');
             
             useEffect(() => {
@@ -860,55 +1055,39 @@
             };
             
             return (
-                <div>
-                    <div className="content-header">
-                        <h2>Social Feed</h2>
-                        <p>See what your friends are eating</p>
-                    </div>
-                    {error && <div className="error">{error}</div>}
-                    
-                    <div className="food-list">
-                        {feed.length === 0 ? (
-                            <div className="empty-state">
-                                <h3>Your feed is empty</h3>
-                                <p>Add friends to see their meals here</p>
-                            </div>
-                        ) : (
-                            feed.map(entry => (
-                                <div key={entry.id} className="food-item">
-                                    <div style={{display: 'flex', justifyContent: 'space-between', marginBottom: '10px'}}>
-                                        <h4>{entry.meal_name}</h4>
-                                        <span style={{color: '#667eea', fontWeight: 600}}>@{entry.username}</span>
-                                    </div>
-                                    <div className="macros">
-                                        <span>🔥 {entry.calories} cal</span>
-                                        <span>💪 {entry.protein}g protein</span>
-                                        <span>🌾 {entry.carbs}g carbs</span>
-                                        <span>🥑 {entry.fats}g fats</span>
-                                    </div>
-                                    <div className="time">
-                                        {new Date(entry.logged_at).toLocaleString()}
-                                    </div>
-                                    {entry.notes && <div className="notes">{entry.notes}</div>}
-                                </div>
-                            ))
-                        )}
-                    </div>
+                <div className="page wrap">
+                    <header>
+                        <h1>Feed</h1>
+                        <p className="muted">What your friends are eating</p>
+                    </header>
+                    <Problem>{error}</Problem>
+                    {feed && (feed.length === 0 ? (
+                        <div className="empty">
+                            <h2>Nothing here yet</h2>
+                            <p className="muted">Meals show up once a friend accepts your request and logs food.</p>
+                            <button type="button" className="btn btn-main" onClick={onAddFriend}>Add a friend</button>
+                        </div>
+                    ) : (
+                        <MealsByDay entries={feed} />
+                    ))}
                 </div>
             );
         }
         
-        function FriendsTab({ token, selectedFriend, setSelectedFriend }) {
-            const [friends, setFriends] = useState([]);
-            const [friendEntries, setFriendEntries] = useState([]);
+        function FriendsTab({ token, username, onLogout, onAddFriend, selectedFriend, setSelectedFriend }) {
+            const [friends, setFriends] = useState(null);
+            const [friendEntries, setFriendEntries] = useState(null);
             const [requests, setRequests] = useState([]);
             const [error, setError] = useState('');
+            const [removing, setRemoving] = useState(false);
             
             useEffect(() => {
                 loadFriends();
             }, []);
             
             useEffect(() => {
+                setRemoving(false);
+                setError('');
                 if (selectedFriend) {
                     loadFriendDiary();
                 }
@@ -929,7 +1108,7 @@
             
             const loadFriendDiary = async () => {
                 try {
-                    setFriendEntries([]);
+                    setFriendEntries(null);
                     setFriendEntries(await api(`/friends/${selectedFriend.id}/food`, token));
                 } catch (err) {
                     setError(err.message);
@@ -947,125 +1126,111 @@
                 loadFriends();
             };
             
-            const handleRemove = () => {
-                if (window.confirm(`Remove @${selectedFriend.username}? You will no longer see each other's diaries.`)) {
-                    changeFriendship(`/friends/${selectedFriend.id}`, 'DELETE');
-                }
-            };
-            
             if (selectedFriend) {
                 return (
-                    <div>
-                        <button 
-                            onClick={() => setSelectedFriend(null)}
-                            style={{marginBottom: '20px', padding: '10px 20px', border: 'none', background: '#f5f5f5', borderRadius: '8px', cursor: 'pointer'}}
-                        >
-                            ← Back to Friends
-                        </button>
+                    <div className="page wrap">
+                        <header>
+                            <button type="button" className="btn-text back" onClick={() => setSelectedFriend(null)}>
+                                All friends
+                            </button>
+                            <h1 className="name" style={{fontSize: '40px'}}>{selectedFriend.username}</h1>
+                        </header>
+                        <Problem>{error}</Problem>
+                        {friendEntries && (friendEntries.length === 0
+                            ? <p>No meals logged yet.</p>
+                            : <MealsByDay entries={friendEntries} />)}
                         
-                        <div className="content-header">
-                            <h2>@{selectedFriend.username}'s Diary</h2>
-                        </div>
-                        {error && <div className="error">{error}</div>}
-                        
-                        <div className="food-list">
-                            {friendEntries.length === 0 ? (
-                                <div className="empty-state">
-                                    <h3>No meals logged yet</h3>
-                                </div>
-                            ) : (
-                                friendEntries.map(entry => (
-                                    <div key={entry.id} className="food-item">
-                                        <h4>{entry.meal_name}</h4>
-                                        <div className="macros">
-                                            <span>🔥 {entry.calories} cal</span>
-                                            <span>💪 {entry.protein}g protein</span>
-                                            <span>🌾 {entry.carbs}g carbs</span>
-                                            <span>🥑 {entry.fats}g fats</span>
-                                        </div>
-                                        <div className="time">
-                                            {new Date(entry.logged_at).toLocaleString()}
-                                        </div>
-                                        {entry.notes && <div className="notes">{entry.notes}</div>}
-                                    </div>
-                                ))
-                            )}
-                        </div>
-                        
-                        <button
-                            className="btn btn-secondary btn-small"
-                            onClick={handleRemove}
-                            style={{marginTop: '20px'}}
-                        >
-                            Remove Friend
-                        </button>
+                        {removing ? (
+                            <div>
+                                <p>Remove {selectedFriend.username}? You will no longer see each other's diaries.</p>
+                                <p style={{display: 'flex', gap: '8px', marginTop: '12px'}}>
+                                    <button
+                                        type="button"
+                                        className="btn btn-danger"
+                                        onClick={() => changeFriendship(`/friends/${selectedFriend.id}`, 'DELETE')}
+                                    >
+                                        Remove
+                                    </button>
+                                    <button type="button" className="btn" onClick={() => setRemoving(false)}>Keep</button>
+                                </p>
+                            </div>
+                        ) : (
+                            <button type="button" className="btn-text" onClick={() => setRemoving(true)}>Remove friend</button>
+                        )}
                     </div>
                 );
             }
             
             return (
-                <div>
-                    <div className="content-header">
-                        <h2>Friends' Diaries</h2>
-                        <p>View what your friends are eating</p>
-                    </div>
-                    {error && <div className="error">{error}</div>}
+                <div className="page wrap">
+                    <header>
+                        <h1>Friends</h1>
+                        <p className="muted">Friends can see each other's diaries.</p>
+                    </header>
+                    <Problem>{error}</Problem>
                     
                     {requests.length > 0 && (
-                        <div className="food-list" style={{marginBottom: '20px'}}>
-                            <h3>Friend Requests</h3>
-                            <p>If you accept, you can both see each other's diaries.</p>
-                            {requests.map(user => (
-                                <div key={user.id} className="search-result-item">
-                                    <span>@{user.username}</span>
-                                    <span style={{display: 'flex', gap: '8px'}}>
-                                        <button
-                                            className="btn btn-primary btn-small"
-                                            onClick={() => changeFriendship(`/friends/requests/${user.id}/accept`, 'POST')}
-                                        >
-                                            Accept
-                                        </button>
-                                        <button
-                                            className="btn btn-secondary btn-small"
-                                            onClick={() => changeFriendship(`/friends/${user.id}`, 'DELETE')}
-                                        >
-                                            Decline
-                                        </button>
-                                    </span>
-                                </div>
-                            ))}
-                        </div>
+                        <section>
+                            <h2>Friend requests</h2>
+                            <p className="muted">If you accept, you can both see each other's diaries.</p>
+                            <ul>
+                                {requests.map((user) => (
+                                    <li key={user.id} className="row" style={{flexWrap: 'wrap'}}>
+                                        <span className="name">{user.username}</span>
+                                        <span className="actions">
+                                            <button
+                                                type="button"
+                                                className="btn btn-main"
+                                                aria-label={`Accept ${user.username}`}
+                                                onClick={() => changeFriendship(`/friends/requests/${user.id}/accept`, 'POST')}
+                                            >
+                                                Accept
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className="btn"
+                                                aria-label={`Decline ${user.username}`}
+                                                onClick={() => changeFriendship(`/friends/${user.id}`, 'DELETE')}
+                                            >
+                                                Decline
+                                            </button>
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </section>
                     )}
                     
-                    <div className="friends-list">
-                        {friends.length === 0 ? (
-                            <div className="empty-state">
-                                <h3>No friends yet</h3>
-                                <p>Click "+ Add Friend" to connect with others</p>
-                            </div>
-                        ) : (
-                            friends.map(friend => (
-                                <div 
-                                    key={friend.id} 
-                                    className="friend-card"
-                                    onClick={() => setSelectedFriend(friend)}
-                                >
-                                    <h3>@{friend.username}</h3>
-                                    <span className="arrow">→</span>
-                                </div>
-                            ))
-                        )}
-                    </div>
+                    {friends && (
+                        <section>
+                            {friends.length === 0
+                                ? <p>You have no friends here yet.</p>
+                                : friends.map((friend) => (
+                                    <button key={friend.id} type="button" className="row" onClick={() => setSelectedFriend(friend)}>
+                                        <span className="name">{friend.username}</span>
+                                        <Icon d="m9 6 6 6-6 6" />
+                                    </button>
+                                ))}
+                            <button type="button" className="btn btn-main" style={{marginTop: '20px'}} onClick={onAddFriend}>
+                                Add a friend
+                            </button>
+                        </section>
+                    )}
+                    
+                    <p>
+                        Logged in as <strong style={{overflowWrap: 'anywhere'}}>{username}</strong>.{' '}
+                        <button type="button" className="btn-text" onClick={onLogout}>Log out</button>
+                    </p>
                 </div>
             );
         }
         
-        function FoodForm({ token, onClose }) {
+        function FoodForm({ token, onClose, onSaved }) {
             const [mode, setMode] = useState('search'); // 'search' or 'manual'
             const [searchQuery, setSearchQuery] = useState('');
-            const [searchResults, setSearchResults] = useState([]);
-            const [isSearching, setIsSearching] = useState(false);
+            const [search, setSearch] = useState({ status: 'idle', results: [] });
             const [error, setError] = useState('');
+            const [saving, setSaving] = useState(false);
             const [formData, setFormData] = useState({
                 meal_name: '',
                 calories: '',
@@ -1074,265 +1239,128 @@
                 fats: '',
                 notes: ''
             });
+            const set = (key) => (value) => setFormData({...formData, [key]: value});
             
-            // Search food database
-            const handleSearch = async (query) => {
-                setSearchQuery(query);
-                
+            // Search once typing pauses. An answer to an older search is dropped.
+            useEffect(() => {
+                const query = searchQuery.trim();
                 if (query.length < 2) {
-                    setSearchResults([]);
+                    setSearch({ status: 'idle', results: [] });
                     return;
                 }
-                
-                setIsSearching(true);
-                try {
-                    const data = await api(`/food/search?query=${encodeURIComponent(query)}`, token);
-                    setSearchResults(data.results || []);
-                } catch (err) {
-                    console.error('Search error:', err);
-                    setSearchResults([]);
-                } finally {
-                    setIsSearching(false);
-                }
-            };
+                let current = true;
+                setSearch({ status: 'searching', results: [] });
+                const timer = setTimeout(async () => {
+                    try {
+                        const data = await api(`/food/search?query=${encodeURIComponent(query)}`, token);
+                        if (current) setSearch({ status: 'done', results: data.results || [] });
+                    } catch (err) {
+                        if (current) setSearch({ status: 'failed', results: [], message: err.message });
+                    }
+                }, 300);
+                return () => {
+                    current = false;
+                    clearTimeout(timer);
+                };
+            }, [searchQuery]);
             
-            // Select food from search results
+            // Fill the form from a search result, to check before saving.
             const selectFood = (food) => {
                 setFormData({
                     meal_name: food.name,
-                    calories: food.calories.toString(),
-                    protein: food.protein.toString(),
-                    carbs: food.carbs.toString(),
-                    fats: food.fats.toString(),
+                    calories: Math.round(food.calories).toString(),
+                    protein: Math.round(food.protein).toString(),
+                    carbs: Math.round(food.carbs).toString(),
+                    fats: Math.round(food.fats).toString(),
                     notes: `${food.brand} - ${food.serving}`
                 });
-                setMode('manual'); // Switch to manual mode to show filled form
+                setMode('manual');
             };
             
             const handleSubmit = async (e) => {
                 e.preventDefault();
+                setError('');
+                setSaving(true);
                 
                 try {
                     await api('/food', token, {
                         method: 'POST',
                         body: JSON.stringify({
                             ...formData,
-                            calories: parseInt(formData.calories),
-                            protein: parseInt(formData.protein) || 0,
-                            carbs: parseInt(formData.carbs) || 0,
-                            fats: parseInt(formData.fats) || 0
+                            calories: Math.round(formData.calories),
+                            protein: Math.round(formData.protein) || 0,
+                            carbs: Math.round(formData.carbs) || 0,
+                            fats: Math.round(formData.fats) || 0
                         })
                     });
                     
-                    onClose();
-                    window.location.reload();
+                    onSaved();
                 } catch (err) {
                     setError(err.message);
+                    setSaving(false);
                 }
             };
             
-            return (
-                <div className="modal-overlay" onClick={onClose}>
-                    <div className="modal" onClick={(e) => e.stopPropagation()}>
-                        <h2>Log Food</h2>
-                        {error && <div className="error">{error}</div>}
-                        
-                        {/* Mode Toggle */}
-                        <div style={{display: 'flex', gap: '10px', marginBottom: '20px'}}>
-                            <button
-                                type="button"
-                                className={`btn ${mode === 'search' ? 'btn-primary' : 'btn-secondary'}`}
-                                onClick={() => setMode('search')}
-                                style={{flex: 1}}
-                            >
-                                🔍 Search Database
-                            </button>
-                            <button
-                                type="button"
-                                className={`btn ${mode === 'manual' ? 'btn-primary' : 'btn-secondary'}`}
-                                onClick={() => setMode('manual')}
-                                style={{flex: 1}}
-                            >
-                                ✏️ Manual Entry
-                            </button>
+            if (mode === 'search') {
+                return (
+                    <Panel title="Log food" onClose={onClose}>
+                        <Field
+                            id="food-search"
+                            label="Search for a food"
+                            type="search"
+                            hint="For example chicken, banana or oatmeal"
+                            value={searchQuery}
+                            onChange={setSearchQuery}
+                            autoComplete="off"
+                            autoFocus
+                        />
+                        <button type="button" className="btn-text" onClick={() => setMode('manual')}>
+                            Type in the numbers myself
+                        </button>
+                        <div role="status">
+                            {search.status === 'searching' && <p className="muted">Searching…</p>}
+                            {search.status === 'failed' && <p className="error">The search did not work. {search.message}</p>}
+                            {search.status === 'done' && search.results.length === 0 && (
+                                <p>No food found for "{searchQuery.trim()}". Try another word, or type in the numbers yourself.</p>
+                            )}
                         </div>
-                        
-                        {/* Search Mode */}
-                        {mode === 'search' && (
-                            <div>
-                                <div className="form-group">
-                                    <input
-                                        type="text"
-                                        value={searchQuery}
-                                        onChange={(e) => handleSearch(e.target.value)}
-                                        placeholder="Search foods... e.g., 'chicken breast', 'banana'"
-                                        autoFocus
-                                    />
-                                </div>
-                                
-                                {isSearching && (
-                                    <div style={{textAlign: 'center', padding: '20px', color: '#999'}}>
-                                        Searching...
-                                    </div>
-                                )}
-                                
-                                {!isSearching && searchResults.length > 0 && (
-                                    <div style={{maxHeight: '400px', overflowY: 'auto'}}>
-                                        {searchResults.map((food, index) => (
-                                            <div
-                                                key={index}
-                                                onClick={() => selectFood(food)}
-                                                style={{
-                                                    padding: '15px',
-                                                    borderBottom: '1px solid #eee',
-                                                    cursor: 'pointer',
-                                                    transition: 'background 0.2s'
-                                                }}
-                                                onMouseEnter={(e) => e.target.style.background = '#f9f9f9'}
-                                                onMouseLeave={(e) => e.target.style.background = 'white'}
-                                            >
-                                                <div style={{fontWeight: '600', marginBottom: '5px'}}>
-                                                    {food.name}
-                                                    {food.verified && (
-                                                        <span style={{
-                                                            marginLeft: '8px',
-                                                            padding: '2px 8px',
-                                                            background: '#4CAF50',
-                                                            color: 'white',
-                                                            borderRadius: '10px',
-                                                            fontSize: '11px'
-                                                        }}>
-                                                            ✓ USDA
-                                                        </span>
-                                                    )}
-                                                </div>
-                                                <div style={{fontSize: '13px', color: '#999', marginBottom: '8px'}}>
-                                                    {food.brand} • {food.serving}
-                                                </div>
-                                                <div style={{
-                                                    display: 'grid',
-                                                    gridTemplateColumns: 'repeat(2, 1fr)',
-                                                    gap: '5px',
-                                                    fontSize: '13px',
-                                                    color: '#666'
-                                                }}>
-                                                    <span>🔥 {food.calories} cal</span>
-                                                    <span>💪 {food.protein}g protein</span>
-                                                    <span>🌾 {food.carbs}g carbs</span>
-                                                    <span>🥑 {food.fats}g fats</span>
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-                                
-                                {!isSearching && searchQuery.length >= 2 && searchResults.length === 0 && (
-                                    <div style={{textAlign: 'center', padding: '40px', color: '#999'}}>
-                                        <div style={{fontSize: '48px', marginBottom: '10px'}}>😕</div>
-                                        <div>No results found</div>
-                                        <div style={{fontSize: '13px', marginTop: '5px'}}>
-                                            Try "chicken", "banana", or "oatmeal"
-                                        </div>
-                                    </div>
-                                )}
-                                
-                                {searchQuery.length === 0 && (
-                                    <div style={{textAlign: 'center', padding: '40px', color: '#999'}}>
-                                        <div style={{fontSize: '48px', marginBottom: '10px'}}>🔍</div>
-                                        <div>Start typing to search 350,000+ foods</div>
-                                        <div style={{fontSize: '13px', marginTop: '10px', color: '#bbb'}}>
-                                            Try: chicken, banana, eggs, salmon, oatmeal
-                                        </div>
-                                    </div>
-                                )}
-                                
-                                <div className="modal-buttons">
-                                    <button type="button" className="btn btn-secondary" onClick={onClose}>
-                                        Cancel
-                                    </button>
-                                </div>
-                            </div>
-                        )}
-                        
-                        {/* Manual Entry Mode */}
-                        {mode === 'manual' && (
-                            <form onSubmit={handleSubmit}>
-                                <div className="form-group">
-                                    <label>Meal Name</label>
-                                    <input
-                                        type="text"
-                                        value={formData.meal_name}
-                                        onChange={(e) => setFormData({...formData, meal_name: e.target.value})}
-                                        required
-                                        placeholder="e.g., Chicken Salad"
-                                    />
-                                </div>
-                                
-                                <div className="form-group">
-                                    <label>Calories</label>
-                                    <input
-                                        type="number"
-                                        value={formData.calories}
-                                        onChange={(e) => setFormData({...formData, calories: e.target.value})}
-                                        required
-                                        placeholder="e.g., 350"
-                                    />
-                                </div>
-                                
-                                <div className="form-row">
-                                    <div className="form-group">
-                                        <label>Protein (g)</label>
-                                        <input
-                                            type="number"
-                                            value={formData.protein}
-                                            onChange={(e) => setFormData({...formData, protein: e.target.value})}
-                                            placeholder="e.g., 30"
-                                        />
-                                    </div>
-                                    
-                                    <div className="form-group">
-                                        <label>Carbs (g)</label>
-                                        <input
-                                            type="number"
-                                            value={formData.carbs}
-                                            onChange={(e) => setFormData({...formData, carbs: e.target.value})}
-                                            placeholder="e.g., 40"
-                                        />
-                                    </div>
-                                </div>
-                                
-                                <div className="form-group">
-                                    <label>Fats (g)</label>
-                                    <input
-                                        type="number"
-                                        value={formData.fats}
-                                        onChange={(e) => setFormData({...formData, fats: e.target.value})}
-                                        placeholder="e.g., 15"
-                                    />
-                                </div>
-                                
-                                <div className="form-group">
-                                    <label>Notes (optional)</label>
-                                    <input
-                                        type="text"
-                                        value={formData.notes}
-                                        onChange={(e) => setFormData({...formData, notes: e.target.value})}
-                                        placeholder="e.g., Homemade, lunch"
-                                    />
-                                </div>
-                                
-                                <div className="modal-buttons">
-                                    <button type="submit" className="btn btn-primary">
-                                        Log Food
-                                    </button>
-                                    <button type="button" className="btn btn-secondary" onClick={onClose}>
-                                        Cancel
-                                    </button>
-                                </div>
-                            </form>
-                        )}
-                    </div>
-                </div>
+                        {search.results.map((food, index) => (
+                            <button key={index} type="button" className="row" onClick={() => selectFood(food)}>
+                                <span>
+                                    <span className="name">{food.name}</span>
+                                    <span className="macros" style={{display: 'block'}}>
+                                        {food.brand}, {food.serving}
+                                    </span>
+                                    <span className="macros" style={{display: 'block'}}>
+                                        {food.protein} g protein, {food.carbs} g carbs, {food.fats} g fat
+                                    </span>
+                                </span>
+                                <strong style={{flexShrink: 0}}>{food.calories} cal</strong>
+                            </button>
+                        ))}
+                    </Panel>
+                );
+            }
+            
+            const grams = { type: 'number', inputMode: 'decimal', min: 0, step: 'any' };
+            return (
+                <Panel title="Log food" onClose={onClose}>
+                    <button type="button" className="btn-text" onClick={() => setMode('search')}>Search for a food instead</button>
+                    <form onSubmit={handleSubmit} style={{marginTop: '8px'}}>
+                        <Field id="meal" label="What did you eat?" value={formData.meal_name} onChange={set('meal_name')} autoFocus={!formData.meal_name} required />
+                        <Field id="calories" label="Calories" {...grams} value={formData.calories} onChange={set('calories')} required />
+                        <div className="three">
+                            <Field id="protein" label="Protein, g" {...grams} value={formData.protein} onChange={set('protein')} />
+                            <Field id="carbs" label="Carbs, g" {...grams} value={formData.carbs} onChange={set('carbs')} />
+                            <Field id="fats" label="Fat, g" {...grams} value={formData.fats} onChange={set('fats')} />
+                        </div>
+                        <Field id="notes" label="Note, optional" value={formData.notes} onChange={set('notes')} />
+                        <Problem>{error}</Problem>
+                        <button type="submit" className="btn btn-main btn-wide" disabled={saving}>
+                            {saving ? 'Saving…' : 'Add to diary'}
+                        </button>
+                    </form>
+                </Panel>
             );
         }
         
@@ -1341,8 +1369,10 @@
             const [results, setResults] = useState([]);
             const [message, setMessage] = useState('');
             const [error, setError] = useState('');
+            const [asked, setAsked] = useState([]);
             
-            const handleSearch = async () => {
+            const handleSearch = async (e) => {
+                e.preventDefault();
                 setMessage('');
                 setError('');
                 if (query.trim().length < 2) {
@@ -1353,7 +1383,7 @@
                 try {
                     const data = await api(`/users/search?q=${encodeURIComponent(query.trim())}`, token);
                     setResults(data);
-                    if (data.length === 0) setMessage('No users found.');
+                    if (data.length === 0) setMessage('No one found with that username.');
                 } catch (err) {
                     setError(err.message);
                 }
@@ -1368,6 +1398,7 @@
                         body: JSON.stringify({ friend_id: friendId })
                     });
                     
+                    setAsked([...asked, friendId]);
                     setMessage(data.status === 'accepted'
                         ? 'You are now friends.'
                         : 'Request sent. You will see their diary once they accept.');
@@ -1377,55 +1408,39 @@
             };
             
             return (
-                <div className="modal-overlay" onClick={onClose}>
-                    <div className="modal" onClick={(e) => e.stopPropagation()}>
-                        <h2>Add Friend</h2>
-                        {error && <div className="error">{error}</div>}
-                        {message && <p style={{marginBottom: '15px'}}>{message}</p>}
-                        
-                        <div className="search-box">
-                            <input
-                                type="text"
-                                placeholder="Search by username..."
-                                value={query}
-                                onChange={(e) => setQuery(e.target.value)}
-                                onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
-                            />
-                        </div>
-                        
-                        <button 
-                            className="btn btn-primary"
-                            onClick={handleSearch}
-                            style={{width: '100%', marginBottom: '20px'}}
-                        >
-                            Search
-                        </button>
-                        
-                        {results.length > 0 && (
-                            <div className="search-results">
-                                {results.map(user => (
-                                    <div key={user.id} className="search-result-item">
-                                        <span>@{user.username}</span>
-                                        <button
-                                            className="btn btn-primary btn-small"
-                                            onClick={() => handleAdd(user.id)}
-                                        >
-                                            Add
-                                        </button>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                        
-                        <button 
-                            className="btn btn-secondary"
-                            onClick={onClose}
-                            style={{width: '100%', marginTop: '20px'}}
-                        >
-                            Close
-                        </button>
-                    </div>
-                </div>
+                <Panel title="Add a friend" onClose={onClose}>
+                    <form onSubmit={handleSearch}>
+                        <Field
+                            id="friend-search"
+                            label="Their username"
+                            type="search"
+                            autoComplete="off"
+                            autoCapitalize="none"
+                            value={query}
+                            onChange={setQuery}
+                            autoFocus
+                        />
+                        <button type="submit" className="btn btn-main btn-wide">Search</button>
+                    </form>
+                    <Problem>{error}</Problem>
+                    <p role="status" style={{marginTop: '12px'}}>{message}</p>
+                    <ul>
+                        {results.map((user) => (
+                            <li key={user.id} className="row">
+                                <span className="name">{user.username}</span>
+                                <button
+                                    type="button"
+                                    className="btn"
+                                    aria-label={`Add ${user.username}`}
+                                    disabled={asked.includes(user.id)}
+                                    onClick={() => handleAdd(user.id)}
+                                >
+                                    {asked.includes(user.id) ? 'Asked' : 'Add'}
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                </Panel>
             );
         }
         
