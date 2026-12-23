@@ -3,8 +3,11 @@ Basic test suite for FoodTracker backend
 Run with: pytest tests/
 """
 
+import os
 import sys
-sys.path.insert(0, '../')
+
+# Import backend/app.py, not the Vercel entry app.py at the repository root.
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import pytest
 from app import app, init_db
