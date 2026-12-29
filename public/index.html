@@ -20,6 +20,7 @@
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
     
     <style>
+        /* Hallmark v2.0.0: a food diary led by the day's number, green for the app. */
         /* Green is the app. Tomato, grain and avocado are protein, carbs and
            fat, and are used for nothing else. */
         :root {
@@ -35,6 +36,9 @@
             --protein: #e5533d;
             --carbs: #f5bf3b;
             --fats: #8fbf4d;
+            --track: rgba(255, 255, 255, 0.2);
+            --shade: rgba(6, 22, 13, 0.7);
+            --sans: 'Gabarito', system-ui, sans-serif;
             color-scheme: light dark;
         }
         
@@ -56,8 +60,12 @@
             box-sizing: border-box;
         }
         
+        html, body {
+            overflow-x: clip;
+        }
+        
         body {
-            font-family: 'Gabarito', system-ui, sans-serif;
+            font-family: var(--sans);
             font-size: 17px;
             line-height: 1.4;
             font-variant-numeric: tabular-nums;
@@ -130,8 +138,10 @@
         }
         
         .btn:disabled {
-            opacity: 0.55;
-            cursor: default;
+            background: var(--soft);
+            border-color: var(--line);
+            color: var(--muted);
+            cursor: not-allowed;
         }
         
         .btn-text {
@@ -333,7 +343,7 @@
         }
         
         .top .split.none {
-            background: rgba(255, 255, 255, 0.2);
+            background: var(--track);
         }
         
         .legend {
@@ -482,7 +492,7 @@
         }
         
         dialog::backdrop {
-            background: rgba(6, 22, 13, 0.7);
+            background: var(--shade);
         }
         
         .panel {
@@ -501,6 +511,23 @@
         }
         
         @media (min-width: 800px) {
+            .login > div {
+                display: grid;
+                grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+                gap: 80px;
+                align-items: center;
+                max-width: 1080px;
+            }
+            
+            .login h1 {
+                font-size: clamp(72px, 9vw, 112px);
+            }
+            
+            .login .intro {
+                font-size: 22px;
+                margin-bottom: 0;
+            }
+            
             .app {
                 display: grid;
                 grid-template-columns: 240px 1fr;
@@ -722,45 +749,49 @@
             return (
                 <main className="login">
                     <div>
-                        <h1>What did you eat today?</h1>
-                        <p className="intro">Keep a food diary and share it with friends.</p>
-                        <form onSubmit={handleSubmit}>
-                            <h2>{isLogin ? 'Log in' : 'Create an account'}</h2>
-                            <Field
-                                id="username"
-                                label="Username"
-                                autoComplete="username"
-                                autoCapitalize="none"
-                                hint={isLogin ? '' : '3 to 30 letters, numbers, dots, dashes or underscores'}
-                                value={formData.username}
-                                onChange={(username) => setFormData({...formData, username})}
-                                required
-                            />
-                            <Field
-                                id="password"
-                                label="Password"
-                                type="password"
-                                autoComplete={isLogin ? 'current-password' : 'new-password'}
-                                hint={isLogin ? '' : 'At least 8 characters'}
-                                value={formData.password}
-                                onChange={(password) => setFormData({...formData, password})}
-                                required
-                            />
-                            <Problem>{error}</Problem>
-                            <button type="submit" className="btn btn-main btn-wide" disabled={busy}>
-                                {busy ? 'One moment…' : isLogin ? 'Log in' : 'Create account'}
+                        <div className="pitch">
+                            <h1>What did you eat today?</h1>
+                            <p className="intro">Keep a food diary and share it with friends.</p>
+                        </div>
+                        <div>
+                            <form onSubmit={handleSubmit}>
+                                <h2>{isLogin ? 'Log in' : 'Create an account'}</h2>
+                                <Field
+                                    id="username"
+                                    label="Username"
+                                    autoComplete="username"
+                                    autoCapitalize="none"
+                                    hint={isLogin ? '' : '3 to 30 letters, numbers, dots, dashes or underscores'}
+                                    value={formData.username}
+                                    onChange={(username) => setFormData({...formData, username})}
+                                    required
+                                />
+                                <Field
+                                    id="password"
+                                    label="Password"
+                                    type="password"
+                                    autoComplete={isLogin ? 'current-password' : 'new-password'}
+                                    hint={isLogin ? '' : 'At least 8 characters'}
+                                    value={formData.password}
+                                    onChange={(password) => setFormData({...formData, password})}
+                                    required
+                                />
+                                <Problem>{error}</Problem>
+                                <button type="submit" className="btn btn-main btn-wide" disabled={busy}>
+                                    {busy ? 'One moment…' : isLogin ? 'Log in' : 'Create account'}
+                                </button>
+                            </form>
+                            <button
+                                type="button"
+                                className="btn-text switch"
+                                onClick={() => {
+                                    setIsLogin(!isLogin);
+                                    setError('');
+                                }}
+                            >
+                                {isLogin ? 'New here? Create an account' : 'Have an account? Log in'}
                             </button>
-                        </form>
-                        <button
-                            type="button"
-                            className="btn-text switch"
-                            onClick={() => {
-                                setIsLogin(!isLogin);
-                                setError('');
-                            }}
-                        >
-                            {isLogin ? 'New here? Create an account' : 'Have an account? Log in'}
-                        </button>
+                        </div>
                     </div>
                 </main>
             );

@@ -9,6 +9,8 @@ Earlier changes are in the git history.
 
 ### Changed
 
+- On a wide screen the log-in form sits beside the headline. A button that cannot be used
+  yet is grey instead of faded.
 - New design for every screen: the day's calories and their split over
   protein, carbs and fat come first, the menu sits at the bottom of a phone,
   and there is a dark version. Pinch zoom works.
