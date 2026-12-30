@@ -29,7 +29,7 @@
     
     <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
     <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone@8.1.9/babel.min.js"></script>
     
     <style>
         /* Hallmark v2.0.0: a food diary led by the day's number, green for the app. */
@@ -699,6 +699,12 @@
                 setUsername(null);
             };
             
+            // Also end the sign-in on the server. Offline, it ends by itself after 30 days.
+            const logOutEverywhere = () => {
+                fetch(`${API_URL}/logout`, { method: 'POST', headers: { Authorization: token } }).catch(() => {});
+                handleLogout();
+            };
+            
             useEffect(() => {
                 window.addEventListener('session-expired', handleLogout);
                 return () => window.removeEventListener('session-expired', handleLogout);
@@ -712,7 +718,7 @@
                 <MainApp 
                     token={token} 
                     username={username} 
-                    onLogout={handleLogout}
+                    onLogout={logOutEverywhere}
                     showInstallPrompt={showInstallPrompt}
                     onInstall={handleInstall}
                     onDismissInstall={() => setShowInstallPrompt(false)}
@@ -778,6 +784,8 @@
                                     label="Password"
                                     type="password"
                                     autoComplete={isLogin ? 'current-password' : 'new-password'}
+                                    hint={isLogin ? undefined : 'At least 8 characters'}
+                                    minLength={isLogin ? undefined : 8}
                                     value={formData.password}
                                     onChange={(password) => setFormData({...formData, password})}
                                     required
@@ -797,6 +805,7 @@
                             >
                                 {isLogin ? 'New here? Create an account' : 'Have an account? Log in'}
                             </button>
+                            <p><a className="btn-text" href="privacy.html">Privacy policy</a></p>
                         </div>
                     </div>
                 </main>
@@ -1110,6 +1119,10 @@
         
         function FriendsTab({ token, username, onLogout, onAddFriend, selectedFriend, setSelectedFriend }) {
             const [friends, setFriends] = useState(null);
+            const [requests, setRequests] = useState([]);
+            const [message, setMessage] = useState('');
+            const [confirmRemove, setConfirmRemove] = useState(false);
+            const [showDelete, setShowDelete] = useState(false);
             const [friendEntries, setFriendEntries] = useState(null);
             const [error, setError] = useState('');
             
@@ -1119,6 +1132,7 @@
             
             useEffect(() => {
                 setError('');
+                setConfirmRemove(false);
                 if (selectedFriend) {
                     loadFriendDiary();
                 }
@@ -1126,7 +1140,38 @@
             
             const loadFriends = async () => {
                 try {
-                    setFriends(await api('/friends', token));
+                    const [friendList, requestList] = await Promise.all([
+                        api('/friends', token),
+                        api('/friends/requests', token)
+                    ]);
+                    setFriends(friendList);
+                    setRequests(requestList);
+                } catch (err) {
+                    setError(err.message);
+                }
+            };
+            
+            const answerRequest = async (user, accept) => {
+                setError('');
+                setMessage('');
+                try {
+                    await (accept
+                        ? api(`/friends/requests/${user.id}/accept`, token, { method: 'POST' })
+                        : api(`/friends/${user.id}`, token, { method: 'DELETE' }));
+                    setMessage(accept ? `You and ${user.username} are now friends.` : `Request from ${user.username} declined.`);
+                    loadFriends();
+                } catch (err) {
+                    setError(err.message);
+                }
+            };
+            
+            const removeFriend = async () => {
+                setError('');
+                try {
+                    await api(`/friends/${selectedFriend.id}`, token, { method: 'DELETE' });
+                    setMessage(`${selectedFriend.username} is no longer your friend.`);
+                    setSelectedFriend(null);
+                    loadFriends();
                 } catch (err) {
                     setError(err.message);
                 }
@@ -1154,6 +1199,19 @@
                         {friendEntries && (friendEntries.length === 0
                             ? <p>No meals logged yet.</p>
                             : <MealsByDay entries={friendEntries} />)}
+                        {confirmRemove ? (
+                            <section>
+                                <p>You will no longer see each other's diaries.</p>
+                                <div className="install">
+                                    <div>
+                                        <button type="button" className="btn btn-danger" onClick={removeFriend}>Remove {selectedFriend.username}</button>
+                                        <button type="button" className="btn" onClick={() => setConfirmRemove(false)}>Keep</button>
+                                    </div>
+                                </div>
+                            </section>
+                        ) : (
+                            <button type="button" className="btn-text" onClick={() => setConfirmRemove(true)}>Remove friend</button>
+                        )}
                     </div>
                 );
             }
@@ -1165,6 +1223,25 @@
                         <p className="muted">Friends can see each other's diaries.</p>
                     </header>
                     <Problem>{error}</Problem>
+                    <p role="status">{message}</p>
+                    
+                    {requests.length > 0 && (
+                        <section>
+                            <h2>Friend requests</h2>
+                            <p className="muted">If you accept, you both see each other's diaries.</p>
+                            <ul>
+                                {requests.map((user) => (
+                                    <li key={user.id} className="row">
+                                        <span className="name">{user.username}</span>
+                                        <span className="actions">
+                                            <button type="button" className="btn btn-main" aria-label={`Accept ${user.username}`} onClick={() => answerRequest(user, true)}>Accept</button>
+                                            <button type="button" className="btn" aria-label={`Decline ${user.username}`} onClick={() => answerRequest(user, false)}>Decline</button>
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </section>
+                    )}
                     
                     {friends && (
                         <section>
@@ -1186,7 +1263,44 @@
                         Logged in as <strong style={{overflowWrap: 'anywhere'}}>{username}</strong>.{' '}
                         <button type="button" className="btn-text" onClick={onLogout}>Log out</button>
                     </p>
+                    <p>
+                        <a className="btn-text" href="privacy.html">Privacy policy</a>{' '}
+                        <button type="button" className="btn-text" onClick={() => setShowDelete(true)}>Delete account</button>
+                    </p>
+                    {showDelete && <DeleteAccount token={token} onClose={() => setShowDelete(false)} onDeleted={onLogout} />}
                 </div>
+            );
+        }
+        
+        function DeleteAccount({ token, onClose, onDeleted }) {
+            const [password, setPassword] = useState('');
+            const [error, setError] = useState('');
+            const [busy, setBusy] = useState(false);
+            
+            const handleSubmit = async (e) => {
+                e.preventDefault();
+                setError('');
+                setBusy(true);
+                try {
+                    await api('/account', token, { method: 'DELETE', body: JSON.stringify({ password }) });
+                    onDeleted();
+                } catch (err) {
+                    setError(err.message);
+                    setBusy(false);
+                }
+            };
+            
+            return (
+                <Panel title="Delete account" onClose={onClose}>
+                    <p>This deletes your username, your diary and your friends. It cannot be undone.</p>
+                    <form onSubmit={handleSubmit} style={{marginTop: '12px'}}>
+                        <Field id="delete-password" label="Your password" type="password" autoComplete="current-password" value={password} onChange={setPassword} required />
+                        <Problem>{error}</Problem>
+                        <button type="submit" className="btn btn-danger btn-wide" disabled={busy}>
+                            {busy ? 'Deleting…' : 'Delete my account'}
+                        </button>
+                    </form>
+                </Panel>
             );
         }
         
@@ -1358,13 +1472,15 @@
                 setMessage('');
                 setError('');
                 try {
-                    await api('/friends', token, {
+                    const answer = await api('/friends', token, {
                         method: 'POST',
                         body: JSON.stringify({ friend_id: friendId })
                     });
                     
                     setAdded([...added, friendId]);
-                    setMessage('You are now friends.');
+                    setMessage(answer.status === 'accepted'
+                        ? 'You are now friends.'
+                        : 'Request sent. You see each other\'s diaries once they accept.');
                     onAdded();
                 } catch (err) {
                     setError(err.message);
@@ -1399,7 +1515,7 @@
                                     disabled={added.includes(user.id)}
                                     onClick={() => handleAdd(user.id)}
                                 >
-                                    {added.includes(user.id) ? 'Added' : 'Add'}
+                                    {added.includes(user.id) ? 'Sent' : 'Add'}
                                 </button>
                             </li>
                         ))}

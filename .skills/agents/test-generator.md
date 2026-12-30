@@ -7,7 +7,7 @@ or changes backend behavior without covering tests.
 
 - The diff plus the route(s) it touches (route table in the project
   skill: `.skills/prompts/skills/foodtracker-pro.md`).
-- The existing suite in `backend/tests/test_api.py` (7 tests: health,
+- The existing suite in `backend/tests/test_api.py` (health,
   register, login, search auth, search with auth, log food, get
   diary) as the style to follow.
 

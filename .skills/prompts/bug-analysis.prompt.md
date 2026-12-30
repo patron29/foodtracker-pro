@@ -19,13 +19,10 @@ variables, then run the steps in order.
 2. Reproduce against a local run: `cd backend && pip install -r
    requirements.txt`, then `cd backend && python app.py`, and hit the
    failing path. Hit API routes directly (curl or the test client),
-   not just the page: the catch-all static route (app.py:528, bare
-   `except:`) serves `index.html` for unknown paths and can mask API
+   not just the page: the catch-all static route (the last route in `app.py`) serves `index.html` for unknown paths and can mask API
    errors as a fine-looking page.
-3. Check the known-bug list first: login/add_food crash on missing
-   fields (app.py:103-112, 136-144), bare `except:` masking errors
-   (app.py:528), tests conflicting on rerun against a dirty
-   `foodtracker.db` (UNIQUE conflicts on fixed usernames).
+3. Check the hosting first: on Vercel the database is a temporary file per
+   server, so "my account is gone" is expected (README, "Accounts and privacy").
 4. Isolate the layer: frontend (`frontend/index.html` — wrong URL,
    missing token header, no `Bearer` prefix by design), backend
    route logic, SQLite state (`users`, `food_entries`, `friends`,

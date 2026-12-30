@@ -9,17 +9,14 @@ Known weaknesses are listed honestly — do not copy them into new code.
   `Bearer` prefix), 30-day expiry, stored in the SQLite `tokens`
   table (`backend/app.py`). Every `/api/*` route except register/login
   must verify the token and return 401 otherwise.
-- Passwords are currently unsalted SHA-256 (`hash_password`,
-  app.py:64). This is a known weakness: new password code must use
-  `werkzeug.security.generate_password_hash` / `check_password_hash`
-  (Werkzeug 2.3.7 is already pinned in `backend/requirements.txt`).
-  Migrating existing hashes is TODO(owner).
-- `POST /api/register`, `POST /api/login`, and `POST /api/food` assume
-  `request.json` is non-null and (login, app.py:103-112; add_food,
-  app.py:136-144) hash/index fields without null checks — missing
-  fields crash instead of returning 400. New endpoints must validate
-  input and return 400s; fixing the existing endpoints is TODO(owner)
-  unless the task covers them.
+- Passwords are stored as salted PBKDF2 (`hash_password`). New ones need 8
+  characters. An old unsalted hash is accepted once and replaced at login.
+- Read input with `json_body`, `clean_text` and `clean_number`; they answer
+  400. Login, registration and account deletion count tries through
+  `start_attempt`. The counts live in the database file, so on Vercel they are
+  per server instance.
+- `DELETE /api/account` erases everything stored about a person. A new table
+  with personal data is added there, and `frontend/privacy.html` is kept true.
 
 ## Secrets and env vars
 
@@ -31,20 +28,20 @@ Known weaknesses are listed honestly — do not copy them into new code.
 
 ## Transport, CORS, and serving
 
-- `CORS(app)` (app.py:12) allows all origins. Do not rely on it as a
-  security boundary; restricting origins is TODO(owner).
+- No other site may call the API: there are no CORS headers. Do not add them.
+- `vercel.json` sends the security headers. A new outside script, style or
+  address is added to its content security policy, or browsers block it.
 - `app.run(..., debug=True)` (app.py:534) must not reach production;
   gating debug on an env var and documenting a real WSGI server
   (gunicorn) for deploy is TODO(owner).
-- The catch-all static route (app.py:528) uses a bare `except:` that
-  masks backend errors as `index.html`. Narrowing it to `NotFound` is
-  TODO(owner); new routes must not add bare `except:` clauses.
+- The catch-all static route answers `index.html` for `NotFound` only; do not
+  add bare `except:` clauses.
 
 ## Data and dependencies
 
 - SQLite file `foodtracker.db` is created at runtime in the working
   directory by `init_db()` (tables: `users`, `food_entries`,
-  `friends` with bidirectional rows, `tokens`). It will not persist
+  `friendships` with `accepted_at`, `auth_attempts`, `tokens`). It will not persist
   on Railway/Render ephemeral disks and breaks multi-instance
   deploys — document or fix per the owner's decision (TODO(owner)).
 - Friends' food (`GET /api/friends/<id>/food`) and the feed

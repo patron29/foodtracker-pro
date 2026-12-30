@@ -45,7 +45,7 @@ paths:
 gates:
   # All must pass before submitting. From .github/workflows/test-and-deploy.yml.
   - command: cd backend && pytest tests/ --cov=. --cov-report=html
-    note: 7 tests; coverage report is part of this command
+    note: coverage report is part of this command
   - command: flake8 backend/app.py --select=E9,F63,F7,F82 --show-source --statistics
     note: fatal-error selectors only; must report zero errors
   # No build step exists (Flask serves a static frontend file).
