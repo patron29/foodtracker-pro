@@ -22,7 +22,7 @@ listed in `.skills/config.yaml`.
 - [ ] `cd backend && pytest tests/ --cov=. --cov-report=html` and
   `flake8 backend/app.py --select=E9,F63,F7,F82 --show-source
   --statistics` both pass; report each result, including baseline
-  deltas (baseline: 7 tests).
+  deltas.
 - [ ] The frontend still loads at `/` and at least one touched API
   route was hit directly (the catch-all can mask API errors as HTML).
 - [ ] If a command or env var changed, `SKILLS.md` was updated in the
@@ -49,7 +49,7 @@ listed in `.skills/config.yaml`.
   `SKILLS.md`. Only `PORT` and `USDA_API_KEY` exist today.
 - [ ] No new password code uses unsalted SHA-256; Werkzeug helpers
   used instead.
-- [ ] No new bare `except:` clauses; no widening of `CORS(app)`.
+- [ ] No new bare `except:` clauses; no CORS headers added.
 - [ ] `debug=True` not enabled by the change; nothing new assumes the
   dev server in production.
 

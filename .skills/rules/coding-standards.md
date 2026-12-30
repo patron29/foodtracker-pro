@@ -5,9 +5,8 @@ Always-on rules for every change. Each rule traces to a real repo file.
 ## Language and strictness
 
 - Python 3.11 (`runtime.txt` pins `python-3.11.0`; CI uses setup-python
-  3.11). Backend deps pinned in `backend/requirements.txt`: Flask 2.3.0,
-  Flask-CORS 4.0.0, requests 2.31.0, pytest 7.4.0, pytest-cov 4.1.0,
-  Werkzeug 2.3.7. Keep pins exact; do not upgrade casually.
+  3.11). Backend deps pinned in `backend/requirements.txt`: Flask 3.1.3, requests 2.34.2, pytest 9.2.0, pytest-cov 4.1.0,
+  Werkzeug 3.1.9. Keep pins exact; do not upgrade casually.
 - Lint gate: `flake8 backend/app.py --select=E9,F63,F7,F82
   --show-source --statistics` (selectors inline in
   `.github/workflows/test-and-deploy.yml`; there is no flake8 config
@@ -39,16 +38,11 @@ Always-on rules for every change. Each rule traces to a real repo file.
 
 Conventions below are observed in `backend/app.py` — follow them:
 
-- **Passwords:** currently unsalted SHA-256 in `hash_password`
-  (app.py:64). Do not extend this scheme to new code; new password
-  handling must use `werkzeug.security.generate_password_hash` /
-  `check_password_hash` (Werkzeug 2.3.7 is already a dependency).
-  Migrating existing hashes is TODO(owner).
+- **Passwords:** use `hash_password` and `verify_password` (salted PBKDF2).
 - **Nutrition values:** `meal_name` + `calories`, `protein`, `carbs`,
   `fats` per entry; `GET /api/food/stats` aggregates per day. Validate
-  types/ranges on write and return 400s — the current `add_food`
-  (app.py:136-144) KeyErrors on missing keys, which is a bug, not a
-  pattern to copy.
+  types/ranges on write and return 400s with
+  `clean_text` and `clean_number`.
 - **Dates:** `?date=` query param filters diary/stats/friend-food reads.
   Keep the existing string format the frontend sends; do not invent a
   new date scheme.
@@ -64,8 +58,7 @@ Conventions below are observed in `backend/app.py` — follow them:
   (default `DEMO_KEY`). The ~100-item hard-coded demo/restaurant food
   list in `app.py` is the fallback when the API fails — keep the
   fallback working when touching search.
-- `CORS(app)` in app.py:12 is wide open (no origins). Do not widen it
-  further; restricting it to the deployed origin is TODO(owner).
+- No CORS: the page and the API share one address.
 - React/Babel load from CDN at runtime and are NOT cached by the
   service worker (shell only). Do not add more CDN scripts without
   pinning versions; adding SRI hashes is TODO(owner).

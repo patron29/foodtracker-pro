@@ -1,6 +1,6 @@
 # SKILLS.md — foodtracker-pro skills system index
 
-Social food diary / meal-tracking app with friends and a shared feed (Flask 2.3 + SQLite backend serving a single-file React 18 frontend). Live at TODO(owner) — deploy target undecided: railway.json says Railway, CI says Render.
+Social food diary / meal-tracking app with friends and a shared feed (Flask 3.1 + SQLite backend serving a single-file React 18 frontend). Live at TODO(owner) — deploy target undecided: railway.json says Railway, CI says Render.
 Start here, then read the rules in `.skills/rules/` before editing.
 Think of this file as the table of contents: the entry point to
 everything an agent needs for this repo.
@@ -40,7 +40,7 @@ everything an agent needs for this repo.
 ```bash
 cd backend && pip install -r requirements.txt               # install dependencies (CI also: pip install pytest pytest-cov)
 cd backend && python app.py                                 # run app: serves API + frontend at http://localhost:5000/ (PORT env var, default 5000)
-cd backend && pytest tests/ --cov=. --cov-report=html       # full test suite (7 tests, all passing as of Dec 12, 2026 inspection)
+cd backend && pytest tests/ --cov=. --cov-report=html       # full test suite (all must pass)
 flake8 backend/app.py --select=E9,F63,F7,F82 --show-source --statistics  # lint gate — fatal errors only, must be zero (CI pip-installs flake8 first)
 ```
 

@@ -23,7 +23,7 @@ reads, input validation, CORS, serving, deploy config, or dependencies.
   friends' entries; 403 for non-friends on new reads.
 - [ ] Secrets: no committed keys; only `PORT` and `USDA_API_KEY`
   exist; new var names added to `SKILLS.md`.
-- [ ] Serving: no new bare `except:`; `CORS(app)` not widened;
+- [ ] Serving: no new bare `except:`; no CORS headers added;
   `debug=True` (app.py:534) gated or untouched — never newly enabled.
 - [ ] Dependencies: no unpinned or new CDN/JS/Python deps without a
   pinned version; no secrets in frontend code.

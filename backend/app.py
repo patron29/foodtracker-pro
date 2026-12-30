@@ -1,15 +1,20 @@
 from flask import Flask, request, jsonify, send_from_directory
-from flask_cors import CORS
+from werkzeug.exceptions import NotFound
 import sqlite3
 import hashlib
+import math
+import re
 import secrets
-from datetime import datetime, timedelta
+from contextlib import closing
+from datetime import datetime, timedelta, timezone
 import os
 import requests
-import json
 
 app = Flask(__name__, static_folder='../frontend', static_url_path='')
-CORS(app)
+# The page and the API share one address, so no other site gets access (no CORS).
+
+MAX_ID = 2**31 - 1
+MIN_PASSWORD = 8
 
 # USDA FoodData Central API (No API key required for basic access)
 USDA_API_URL = 'https://api.nal.usda.gov/fdc/v1/foods/search'
@@ -49,13 +54,20 @@ def init_db():
                   logged_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                   FOREIGN KEY (user_id) REFERENCES users (id))''')
     
-    c.execute('''CREATE TABLE IF NOT EXISTS friends
-                 (user_id INTEGER NOT NULL,
-                  friend_id INTEGER NOT NULL,
+    # accepted_at stays NULL until the other person agrees. Nothing is shared before that.
+    c.execute('''CREATE TABLE IF NOT EXISTS friendships
+                 (requester_id INTEGER NOT NULL,
+                  addressee_id INTEGER NOT NULL,
                   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                  PRIMARY KEY (user_id, friend_id),
-                  FOREIGN KEY (user_id) REFERENCES users (id),
-                  FOREIGN KEY (friend_id) REFERENCES users (id))''')
+                  accepted_at TIMESTAMP,
+                  PRIMARY KEY (requester_id, addressee_id),
+                  FOREIGN KEY (requester_id) REFERENCES users (id),
+                  FOREIGN KEY (addressee_id) REFERENCES users (id))''')
+    
+    c.execute('''CREATE TABLE IF NOT EXISTS auth_attempts
+                 (attempt_id TEXT NOT NULL,
+                  bucket TEXT NOT NULL,
+                  created_at TIMESTAMP NOT NULL)''')
     
     c.execute('''CREATE TABLE IF NOT EXISTS tokens
                  (token TEXT PRIMARY KEY,
@@ -63,8 +75,129 @@ def init_db():
                   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                   FOREIGN KEY (user_id) REFERENCES users (id))''')
     
+    migrate_old_friends(c)
     conn.commit()
     conn.close()
+
+def migrate_old_friends(c):
+    """Turn friendships made without consent into requests (older SQLite files only).
+
+    The old code wrote the row of the person who clicked "Add" first, so the
+    lower rowid of each pair is the requester. The old table is kept, renamed.
+    """
+    c.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('friends', 'friends_before_consent')")
+    if [row['name'] for row in c.fetchall()] != ['friends']:
+        return
+    c.execute('''INSERT OR IGNORE INTO friendships (requester_id, addressee_id)
+                 SELECT f.user_id, f.friend_id FROM friends f
+                 WHERE f.user_id != f.friend_id AND NOT EXISTS (
+                     SELECT 1 FROM friends r
+                     WHERE r.user_id = f.friend_id AND r.friend_id = f.user_id
+                     AND r.rowid < f.rowid)''')
+    c.execute('ALTER TABLE friends RENAME TO friends_before_consent')
+
+class BadRequest(ValueError):
+    """Invalid input; the message is shown to the user."""
+
+
+@app.errorhandler(BadRequest)
+def bad_request(error):
+    return jsonify({'error': str(error)}), 400
+
+
+def json_body():
+    try:
+        data = request.get_json(silent=True)
+    except RecursionError:  # thousands of nested brackets
+        data = None
+    if not isinstance(data, dict):
+        raise BadRequest('Expected a JSON object')
+    return data
+
+
+def clean_text(value, label, max_length, required=True):
+    if value is None and not required:
+        return ''
+    if not isinstance(value, str):
+        raise BadRequest(f'{label} must be text')
+    try:
+        value.encode('utf-8')
+    except UnicodeEncodeError:
+        raise BadRequest(f'{label} contains invalid characters')
+    if '\x00' in value:
+        raise BadRequest(f'{label} contains invalid characters')
+    if required and not value.strip():
+        raise BadRequest(f'{label} is required')
+    if len(value) > max_length:
+        raise BadRequest(f'{label} must be at most {max_length} characters')
+    return value
+
+
+def clean_number(value, label, maximum):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise BadRequest(f'{label} must be a number')
+    # Only a float can be infinite, and isfinite fails on a very long whole number.
+    if isinstance(value, float) and not math.isfinite(value):
+        raise BadRequest(f'{label} must be a number')
+    if value < 0 or value > maximum:
+        raise BadRequest(f'{label} must be between 0 and {maximum}')
+    return round(value)
+
+
+def utc_text(moment):
+    return moment.strftime('%Y-%m-%d %H:%M:%S')
+
+
+def utc_now():
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+def client_ip():
+    # These hosts set the header themselves; anywhere else a caller could fake it.
+    if os.environ.get('VERCEL') or os.environ.get('RAILWAY_ENVIRONMENT_NAME') or os.environ.get('RAILWAY_ENVIRONMENT'):
+        return request.headers.get('X-Real-Ip') or request.remote_addr or ''
+    return request.remote_addr or ''
+
+
+AUTH_WINDOW_MINUTES = 15
+
+
+def start_attempt(limits):
+    """Count an attempt against each (name, limit). Returns its id, or None if over a limit.
+
+    It is recorded before the password is checked, so parallel guesses count too.
+    """
+    now = utc_now()
+    window_start = utc_text(now - timedelta(minutes=AUTH_WINDOW_MINUTES))
+    attempt_id = secrets.token_hex(16)
+    buckets = [(hashlib.sha256(name.encode()).hexdigest(), limit) for name, limit in limits]
+    with closing(get_db()) as conn:
+        c = conn.cursor()
+        c.execute('DELETE FROM auth_attempts WHERE created_at <= ?', (window_start,))
+        for bucket, _ in buckets:
+            c.execute('INSERT INTO auth_attempts (attempt_id, bucket, created_at) VALUES (?, ?, ?)',
+                      (attempt_id, bucket, utc_text(now)))
+        conn.commit()
+        counts = [(c.execute('SELECT COUNT(*) AS n FROM auth_attempts WHERE bucket = ?', (bucket,)).fetchone()['n'], limit)
+                  for bucket, limit in buckets]
+        over = any(count > limit for count, limit in counts)
+    if over:
+        forget_attempt(attempt_id)  # a refused try must not extend the wait
+        return None
+    return attempt_id
+
+
+def forget_attempt(attempt_id):
+    with closing(get_db()) as conn:
+        conn.execute('DELETE FROM auth_attempts WHERE attempt_id = ?', (attempt_id,))
+        conn.commit()
+
+
+def too_many_attempts():
+    response = jsonify({'error': f'Too many attempts. Try again in {AUTH_WINDOW_MINUTES} minutes.'})
+    response.headers['Retry-After'] = str(AUTH_WINDOW_MINUTES * 60)
+    return response, 429
+
 
 def hash_password(password):
     salt = secrets.token_hex(16)
@@ -94,20 +227,28 @@ def verify_token(token):
 
 @app.route('/api/register', methods=['POST'])
 def register():
-    data = request.json
-    username = data.get('username')
-    password = data.get('password')
+    data = json_body()
+    username = clean_text(data.get('username'), 'Username', 30).strip()
+    password = clean_text(data.get('password'), 'Password', 200)
+    if not re.fullmatch(r'[A-Za-z0-9_.-]{3,30}', username):
+        raise BadRequest('Username must be 3 to 30 letters, numbers, dots, dashes or underscores')
+    if len(password) < MIN_PASSWORD:
+        raise BadRequest(f'Password must be at least {MIN_PASSWORD} characters')
     
-    if not username or not password:
-        return jsonify({'error': 'Username and password required'}), 400
+    if not start_attempt([(f'register:{client_ip()}', 20)]):
+        return too_many_attempts()
     
     conn = get_db()
     c = conn.cursor()
     
     try:
-        c.execute('INSERT INTO users (username, password) VALUES (?, ?)',
-                  (username, hash_password(password)))
+        # "Alice" is taken when "alice" exists, so nobody can pose as a friend.
+        c.execute('''INSERT INTO users (username, password) SELECT ?, ?
+                     WHERE NOT EXISTS (SELECT 1 FROM users WHERE LOWER(username) = LOWER(?))''',
+                  (username, hash_password(password), username))
         conn.commit()
+        if c.rowcount != 1:
+            return jsonify({'error': 'Username already exists'}), 400
         user_id = c.lastrowid
         
         token = secrets.token_hex(32)
@@ -122,18 +263,32 @@ def register():
 
 @app.route('/api/login', methods=['POST'])
 def login():
-    data = request.json
-    username = data.get('username')
-    password = data.get('password')
+    data = json_body()
+    # Older accounts may not meet today's rules, so only check the basics here.
+    typed_name = clean_text(data.get('username'), 'Username', 1000)
+    username = typed_name.strip()
+    password = clean_text(data.get('password'), 'Password', 1000)
+    
+    ip = client_ip()
+    attempt_id = start_attempt([
+        (f'login:{ip}:{username}', 10),
+        (f'login-ip:{ip}', 50),
+        (f'login-user:{username}', 100),
+    ])
+    if not attempt_id:
+        return too_many_attempts()
     
     conn = get_db()
     c = conn.cursor()
-    c.execute('SELECT id, username, password FROM users WHERE username = ?', (username,))
+    # Phones add a space after a word. The exact name goes first: an old one may hold spaces.
+    c.execute('''SELECT id, username, password FROM users WHERE username IN (?, ?)
+                 ORDER BY username = ? DESC''', (typed_name, username, typed_name))
     user = c.fetchone()
     
-    if not user or not verify_password(user['password'], password or ''):
+    if not user or not verify_password(user['password'], password):
         conn.close()
         return jsonify({'error': 'Invalid credentials'}), 401
+    forget_attempt(attempt_id)  # only failed logins count
     # Migrate legacy unsalted hash to salted PBKDF2 on successful login.
     if not user['password'].startswith('pbkdf2:'):
         c.execute('UPDATE users SET password = ? WHERE id = ?', (hash_password(password), user['id']))
@@ -146,6 +301,47 @@ def login():
     
     return jsonify({'token': token, 'username': user['username'], 'user_id': user['id']})
 
+@app.route('/api/logout', methods=['POST'])
+def logout():
+    with closing(get_db()) as conn:
+        conn.execute('DELETE FROM tokens WHERE token = ?', (request.headers.get('Authorization', ''),))
+        conn.commit()
+    return jsonify({'message': 'Logged out'})
+
+@app.route('/api/account', methods=['DELETE'])
+def delete_account():
+    """Delete the account and everything stored about it. Asks for the password again."""
+    token = request.headers.get('Authorization')
+    if not token:
+        return jsonify({'error': 'Unauthorized'}), 401
+    
+    user_id = verify_token(token)
+    if not user_id:
+        return jsonify({'error': 'Invalid token'}), 401
+    
+    password = clean_text(json_body().get('password'), 'Password', 1000)
+    attempt_id = start_attempt([(f'delete:{user_id}', 10)])
+    if not attempt_id:
+        return too_many_attempts()
+    
+    with closing(get_db()) as conn:
+        c = conn.cursor()
+        c.execute('SELECT password FROM users WHERE id = ?', (user_id,))
+        user = c.fetchone()
+        # 403, not 401: the page reads 401 as "log in again".
+        if not user or not verify_password(user['password'], password):
+            return jsonify({'error': 'That password is not right'}), 403
+        c.execute('DELETE FROM food_entries WHERE user_id = ?', (user_id,))
+        c.execute('DELETE FROM friendships WHERE requester_id = ? OR addressee_id = ?', (user_id, user_id))
+        c.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'friends_before_consent'")
+        if c.fetchone():
+            c.execute('DELETE FROM friends_before_consent WHERE user_id = ? OR friend_id = ?', (user_id, user_id))
+        c.execute('DELETE FROM tokens WHERE user_id = ?', (user_id,))
+        c.execute('DELETE FROM users WHERE id = ?', (user_id,))
+        conn.commit()
+    forget_attempt(attempt_id)
+    return jsonify({'message': 'Account deleted'})
+
 @app.route('/api/food', methods=['POST'])
 def add_food():
     token = request.headers.get('Authorization')
@@ -156,16 +352,19 @@ def add_food():
     if not user_id:
         return jsonify({'error': 'Invalid token'}), 401
     
-    data = request.json
+    data = json_body()
+    meal_name = clean_text(data.get('meal_name'), 'Meal name', 200).strip()
+    calories = clean_number(data.get('calories'), 'Calories', 20000)
+    protein, carbs, fats = (clean_number(data.get(key, 0), key.capitalize(), 5000)
+                            for key in ('protein', 'carbs', 'fats'))
+    notes = clean_text(data.get('notes'), 'Notes', 2000, required=False)
     conn = get_db()
     c = conn.cursor()
     
     c.execute('''INSERT INTO food_entries 
                  (user_id, meal_name, calories, protein, carbs, fats, notes)
                  VALUES (?, ?, ?, ?, ?, ?, ?)''',
-              (user_id, data['meal_name'], data['calories'], 
-               data.get('protein', 0), data.get('carbs', 0), 
-               data.get('fats', 0), data.get('notes', '')))
+              (user_id, meal_name, calories, protein, carbs, fats, notes))
     
     conn.commit()
     entry_id = c.lastrowid
@@ -239,18 +438,49 @@ def search_users():
     if not user_id:
         return jsonify({'error': 'Invalid token'}), 401
     
-    query = request.args.get('q', '')
+    query = clean_text(request.args.get('q'), 'Search', 30, required=False).strip()
+    if len(query) < 2:
+        return jsonify([])
+    # Treat % and _ as ordinary characters, not wildcards.
+    pattern = re.sub(r'([!%_])', r'!\1', query)
     conn = get_db()
     c = conn.cursor()
     
     c.execute('''SELECT id, username FROM users 
-                 WHERE username LIKE ? AND id != ?
-                 LIMIT 10''', (f'%{query}%', user_id))
+                 WHERE LOWER(username) LIKE LOWER(?) ESCAPE '!' AND id != ?
+                 ORDER BY username
+                 LIMIT 10''', (f'%{pattern}%', user_id))
     
     users = [dict(row) for row in c.fetchall()]
     conn.close()
     
     return jsonify(users)
+
+# Accepted friends of one user (give the user id twice).
+FRIEND_IDS = '''SELECT addressee_id FROM friendships
+                     WHERE requester_id = ? AND accepted_at IS NOT NULL
+                     UNION
+                     SELECT requester_id FROM friendships
+                     WHERE addressee_id = ? AND accepted_at IS NOT NULL'''
+
+def are_friends(user_id, other_id):
+    with closing(get_db()) as conn:
+        c = conn.execute(f'SELECT 1 FROM users WHERE id = ? AND id IN ({FRIEND_IDS})',
+                         (other_id, user_id, user_id))
+        return c.fetchone() is not None
+
+def accept_request(requester_id, addressee_id):
+    with closing(get_db()) as conn:
+        c = conn.cursor()
+        c.execute('''UPDATE friendships SET accepted_at = ?
+                     WHERE requester_id = ? AND addressee_id = ? AND accepted_at IS NULL''',
+                  (utc_text(utc_now()), requester_id, addressee_id))
+        accepted = c.rowcount == 1
+        if accepted:  # both may have asked at the same moment; one row is enough
+            c.execute('DELETE FROM friendships WHERE requester_id = ? AND addressee_id = ?',
+                      (addressee_id, requester_id))
+        conn.commit()
+        return accepted
 
 @app.route('/api/friends', methods=['POST'])
 def add_friend():
@@ -262,21 +492,82 @@ def add_friend():
     if not user_id:
         return jsonify({'error': 'Invalid token'}), 401
     
-    friend_id = request.json.get('friend_id')
-    conn = get_db()
-    c = conn.cursor()
+    friend_id = json_body().get('friend_id')
+    if type(friend_id) is not int or not 0 < friend_id <= MAX_ID:
+        raise BadRequest('friend_id must be a user id')
+    if friend_id == user_id:
+        raise BadRequest('You cannot add yourself')
+    with closing(get_db()) as conn:
+        if not conn.execute('SELECT 1 FROM users WHERE id = ?', (friend_id,)).fetchone():
+            return jsonify({'error': 'User not found'}), 404
+    if are_friends(user_id, friend_id):
+        return jsonify({'error': 'Already friends'}), 400
+    # They already asked: adding them back is a yes.
+    if accept_request(friend_id, user_id):
+        return jsonify({'message': 'Friend added', 'status': 'accepted'})
     
     try:
-        c.execute('INSERT INTO friends (user_id, friend_id) VALUES (?, ?)',
-                  (user_id, friend_id))
-        c.execute('INSERT INTO friends (user_id, friend_id) VALUES (?, ?)',
-                  (friend_id, user_id))
-        conn.commit()
-        return jsonify({'message': 'Friend added'})
+        with closing(get_db()) as conn:
+            conn.execute('INSERT INTO friendships (requester_id, addressee_id) VALUES (?, ?)',
+                         (user_id, friend_id))
+            conn.commit()
+        return jsonify({'message': 'Friend request sent', 'status': 'pending'})
     except sqlite3.IntegrityError:
-        return jsonify({'error': 'Already friends'}), 400
-    finally:
-        conn.close()
+        return jsonify({'error': 'Friend request already sent'}), 400
+
+@app.route('/api/friends/requests', methods=['GET'])
+def get_friend_requests():
+    token = request.headers.get('Authorization')
+    if not token:
+        return jsonify({'error': 'Unauthorized'}), 401
+    
+    user_id = verify_token(token)
+    if not user_id:
+        return jsonify({'error': 'Invalid token'}), 401
+    
+    with closing(get_db()) as conn:
+        c = conn.execute('''SELECT u.id, u.username
+                            FROM users u
+                            JOIN friendships f ON u.id = f.requester_id
+                            WHERE f.addressee_id = ? AND f.accepted_at IS NULL
+                            ORDER BY f.created_at, u.id''', (user_id,))
+        return jsonify([dict(row) for row in c.fetchall()])
+
+@app.route('/api/friends/requests/<int(max=2147483647):requester_id>/accept', methods=['POST'])
+def accept_friend_request(requester_id):
+    token = request.headers.get('Authorization')
+    if not token:
+        return jsonify({'error': 'Unauthorized'}), 401
+    
+    user_id = verify_token(token)
+    if not user_id:
+        return jsonify({'error': 'Invalid token'}), 401
+    
+    if not accept_request(requester_id, user_id):
+        return jsonify({'error': 'Friend request not found'}), 404
+    return jsonify({'message': 'Friend added', 'status': 'accepted'})
+
+@app.route('/api/friends/<int(max=2147483647):friend_id>', methods=['DELETE'])
+def remove_friend(friend_id):
+    """Decline a request, take back one's own, or end a friendship."""
+    token = request.headers.get('Authorization')
+    if not token:
+        return jsonify({'error': 'Unauthorized'}), 401
+    
+    user_id = verify_token(token)
+    if not user_id:
+        return jsonify({'error': 'Invalid token'}), 401
+    
+    with closing(get_db()) as conn:
+        c = conn.execute('''DELETE FROM friendships
+                            WHERE (requester_id = ? AND addressee_id = ?)
+                               OR (requester_id = ? AND addressee_id = ?)''',
+                         (user_id, friend_id, friend_id, user_id))
+        conn.commit()
+        removed = c.rowcount
+    if not removed:
+        return jsonify({'error': 'Not friends'}), 404
+    return jsonify({'message': 'Removed'})
 
 @app.route('/api/friends', methods=['GET'])
 def get_friends():
@@ -291,17 +582,16 @@ def get_friends():
     conn = get_db()
     c = conn.cursor()
     
-    c.execute('''SELECT u.id, u.username 
-                 FROM users u
-                 JOIN friends f ON u.id = f.friend_id
-                 WHERE f.user_id = ?''', (user_id,))
+    c.execute(f'''SELECT id, username FROM users
+                 WHERE id IN ({FRIEND_IDS})
+                 ORDER BY username''', (user_id, user_id))
     
     friends = [dict(row) for row in c.fetchall()]
     conn.close()
     
     return jsonify(friends)
 
-@app.route('/api/friends/<int:friend_id>/food', methods=['GET'])
+@app.route('/api/friends/<int(max=2147483647):friend_id>/food', methods=['GET'])
 def get_friend_food(friend_id):
     token = request.headers.get('Authorization')
     if not token:
@@ -311,14 +601,11 @@ def get_friend_food(friend_id):
     if not user_id:
         return jsonify({'error': 'Invalid token'}), 401
     
+    if not are_friends(user_id, friend_id):
+        return jsonify({'error': 'Not friends'}), 403
+    
     conn = get_db()
     c = conn.cursor()
-    
-    c.execute('SELECT 1 FROM friends WHERE user_id = ? AND friend_id = ?',
-              (user_id, friend_id))
-    if not c.fetchone():
-        conn.close()
-        return jsonify({'error': 'Not friends'}), 403
     
     date = request.args.get('date')
     if date:
@@ -348,14 +635,14 @@ def get_feed():
     conn = get_db()
     c = conn.cursor()
     
-    c.execute('''SELECT f.*, u.username 
+    c.execute(f'''SELECT f.*, u.username 
                  FROM food_entries f
                  JOIN users u ON f.user_id = u.id
                  WHERE f.user_id IN (
-                     SELECT friend_id FROM friends WHERE user_id = ?
+                     {FRIEND_IDS}
                  )
                  ORDER BY f.logged_at DESC
-                 LIMIT 50''', (user_id,))
+                 LIMIT 50''', (user_id, user_id))
     
     feed = [dict(row) for row in c.fetchall()]
     conn.close()
@@ -548,7 +835,7 @@ def serve_frontend():
 def serve_static(path):
     try:
         return send_from_directory(app.static_folder, path)
-    except:
+    except NotFound:
         return send_from_directory(app.static_folder, 'index.html')
 
 # On Vercel the module is imported, never run as __main__, but the

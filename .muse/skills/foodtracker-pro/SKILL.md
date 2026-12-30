@@ -15,8 +15,8 @@ branch `main`, HEAD `76e4f45` as of the Dec 12, 2026 inspection.
 
 ## Stack
 
-- Backend: Flask 2.3.0 + Flask-CORS 4.0.0 + requests 2.31.0,
-  Werkzeug 2.3.7, SQLite (`foodtracker.db`, created at runtime via
+- Backend: Flask 3.1.3 + requests 2.34.2,
+  Werkzeug 3.1.9, SQLite (`foodtracker.db`, created at runtime via
   `init_db()`), token auth (random hex tokens, 30-day expiry).
 - Frontend: single-file React 18 via CDN (`react.production.min.js`,
   `react-dom`, `@babel/standalone`), inline CSS + JSX in one 53 KB
@@ -26,7 +26,7 @@ branch `main`, HEAD `76e4f45` as of the Dec 12, 2026 inspection.
 - External: USDA FoodData Central search API (key from `USDA_API_KEY`
   env var, defaults to `DEMO_KEY`); large hard-coded demo/restaurant
   food list in `app.py` as fallback when the API fails.
-- Tests: pytest 7.4.0 + pytest-cov 4.1.0. CI lints with flake8
+- Tests: pytest 9.2.0 + pytest-cov 4.1.0. CI lints with flake8
   (fatal-error selectors only).
 - Deploy: Railway (`railway.json`, NIXPACKS builder, start command
   `cd backend && python app.py`), `Procfile` carries the same command,
@@ -57,7 +57,7 @@ Env vars (names only): `PORT` (default 5000), `USDA_API_KEY`
 backend/app.py            # entire backend (~534 lines): auth, food entries,
                           # friends/feed, USDA search + ~100-item demo food list,
                           # static frontend serving; DB schema in init_db()
-backend/requirements.txt  # Flask, Flask-CORS, requests, pytest, pytest-cov, Werkzeug (all pinned)
+backend/requirements.txt  # Flask, requests, pytest, pytest-cov, Werkzeug (all pinned)
 backend/tests/test_api.py # 7 pytest tests: health, register, login, search auth,
                           # search with auth, log food, get diary
 backend/tests/__init__.py # empty package marker
@@ -81,7 +81,7 @@ API routes (all in `backend/app.py`; auth = raw token in the
   `GET /api/friends/<id>/food[?date=]`, `GET /api/feed`
 - `GET /`, `GET /<path>` — serve the frontend (SPA fallback to index.html)
 
-SQLite tables: `users`, `food_entries`, `friends` (bidirectional rows),
+SQLite tables: `users`, `food_entries`, `friendships` (nothing is shared until `accepted_at` is set), `auth_attempts`,
 `tokens`.
 
 ## Bootstrap (agent run steps)
@@ -100,30 +100,9 @@ SQLite tables: `users`, `food_entries`, `friends` (bidirectional rows),
 
 ## Buff up (concrete agentic improvements from inspection)
 
-- **Passwords are unsalted SHA-256** (`hash_password`, app.py:64).
-  Migrate to `werkzeug.security.generate_password_hash` /
-  `check_password_hash` (Werkzeug is already a dependency) with a
-  migration path for existing hashes.
-- **`debug=True` in production** (app.py:534) plus `app.run` as the
-  server. Gate debug on an env var and document a real WSGI server
-  (gunicorn) for Railway/Render.
-- **Login crashes on missing fields** (app.py:103-112): no null check
-  on `username`/`password` before hashing, and `request.json` is
-  assumed non-null in register/login/add_food. Add the same 400
-  validation register has.
-- **`add_food` trusts the client blindly** (app.py:136-144):
-  `data['meal_name']`/`data['calories']` KeyError on missing keys, no
-  type/range validation. Validate and return 400s.
-- **Bare `except:` in the static route** (app.py:528) masks backend
-  errors as `index.html`. Narrow it to `NotFound`.
 - **SQLite file in the working directory** (`foodtracker.db`) will not
   persist on Railway/Render ephemeral disks and breaks multi-instance
   deploys. Document the limitation or move to Postgres.
-- **Tests hit the real dev DB**: the fixture calls `init_db()` on
-  `foodtracker.db` with fixed usernames (`testuser`, `testuser2`, …),
-  so a second run against the same file can fail on UNIQUE conflicts.
-  Point tests at a temp DB (env var or fixture) and add negative-path
-  tests (401s, 400s, 403 not-friends, expired tokens).
 - **Settle the deploy target**: `railway.json` says Railway, the CI
   step says Render. Confirm one, delete/refresh the other, and add the
   live URL to a new README.
@@ -133,5 +112,3 @@ SQLite tables: `users`, `food_entries`, `friends` (bidirectional rows),
   fine for now, but any growth deserves a split (CSS/JS files) and a
   pinned SRI-hashed CDN or vendored build; the service worker caches
   only the shell, not the CDN scripts.
-- **CORS is wide open** (`CORS(app)` with no origins). Restrict to the
-  deployed frontend origin.

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy policy - FoodTracker</title>
+    <meta name="description" content="What FoodTracker keeps, who sees it and how to delete it.">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..800&display=swap">
+    <style>
+        :root {
+            --page: #ffffff;
+            --soft: #eaf4ec;
+            --line: #c9dccd;
+            --ink: #10271a;
+            --muted: #4d6355;
+            --green: #0d5230;
+            --on-green: #ffffff;
+            --link: #0d5230;
+            --bad: #b3261e;
+            --protein: #e5533d;
+            --carbs: #f5bf3b;
+            --fats: #8fbf4d;
+            --track: rgba(255, 255, 255, 0.2);
+            --shade: rgba(6, 22, 13, 0.7);
+            --sans: 'Gabarito', system-ui, sans-serif;
+            color-scheme: light dark;
+        }
+        
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --page: #0d1a12;
+                --soft: #182b1f;
+                --line: #345040;
+                --ink: #eff7f1;
+                --muted: #a9c0b0;
+                --link: #8fdcae;
+                --bad: #ff9d93;
+            }
+        }
+        
+        body { margin: 0; background: var(--page); color: var(--ink); font: 18px/1.6 var(--sans); }
+        main { max-width: 42rem; margin: 0 auto; padding: 32px 20px 64px; }
+        h1 { font-size: 40px; line-height: 1.1; margin: 16px 0 8px; }
+        h2 { font-size: 24px; margin: 32px 0 8px; }
+        p, ul { margin: 0 0 12px; }
+        a { color: var(--link); }
+        a:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; }
+        .muted { color: var(--muted); }
+    </style>
+</head>
+<body>
+    <main>
+        <a href="./">Back to FoodTracker</a>
+        <h1>Privacy policy</h1>
+        <p class="muted">Last changed December 30, 2026</p>
+        
+        <h2>What FoodTracker keeps</h2>
+        <ul>
+            <li>Your username, and your password in scrambled form. The password itself is not stored.</li>
+            <li>The meals you log: name, calories, protein, carbs, fat, your note and the time.</li>
+            <li>Your friends and the friend requests you send or get.</li>
+            <li>Your sign-ins. They end when you log out, or after 30 days.</li>
+            <li>Tries to log in, sign up or delete an account. Each is a code made from your internet address, the username typed or your account number. With effort, someone holding the code works out what it was made from. Tries count for 15 minutes, to slow password guessing, and are erased at the next try after that.</li>
+        </ul>
+        <p>FoodTracker does not ask for your real name, email, phone number or location. It has no ads and no visitor tracking.</p>
+        
+        <h2>Who sees it</h2>
+        <ul>
+            <li>Friends see your username and your diary, and only after one of you asks and the other accepts. Removing a friend ends that.</li>
+            <li>Anyone with an account finds your username by searching for part of it.</li>
+            <li>Your data is not sold.</li>
+        </ul>
+        
+        <h2>Other companies involved</h2>
+        <ul>
+            <li>Vercel runs the site and handles every request, so it receives your internet address and the words you search for, and keeps its own request records.</li>
+            <li>The food search sends the words you type to the US Department of Agriculture. Your username is not sent.</li>
+            <li>Your browser loads the lettering from Google Fonts and parts of the app from unpkg. Both receive your internet address.</li>
+        </ul>
+        
+        <h2>On your device</h2>
+        <p>Your browser stores your sign-in, your username and a copy of the app's own files. Logging out removes the sign-in and the username.</p>
+        
+        <h2>How long it is kept</h2>
+        <p>FoodTracker keeps your account and diary until you delete the account. FoodTracker is an early version without permanent storage, so they are sometimes lost sooner. Do not keep your only copy here.</p>
+        
+        <h2>Delete your account</h2>
+        <p>Log in, open Friends and choose Delete account. That erases your username, password, diary, friends and sign-ins at once.</p>
+        
+        <h2>Children</h2>
+        <p>FoodTracker is not meant for children under 13.</p>
+        
+        <h2>Questions</h2>
+        <p>Ask on the <a href="https://github.com/patron29/foodtracker-pro/issues">project page</a>. Everyone reads what is posted there, so leave out anything private.</p>
+    </main>
+</body>
+</html>

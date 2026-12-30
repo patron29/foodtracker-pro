@@ -4,7 +4,7 @@ Social food diary: Flask API + SQLite backend with a static PWA frontend, using 
 
 ## Stack
 
-- Backend: Python 3.11, Flask 2.3, Flask-CORS, SQLite (`backend/app.py`)
+- Backend: Python 3.11, Flask 3.1, SQLite (`backend/app.py`)
 - Frontend: static HTML/PWA in `frontend/` (served by Flask in production)
 - Hosting: Railway (see `railway.json` / `Procfile`); start command `cd backend && python app.py`
 
@@ -23,6 +23,17 @@ Open http://localhost:5000/ for the app. Without `USDA_API_KEY` the API falls ba
 ## Environment variables
 
 See `.env.example` (names only): `USDA_API_KEY`, `PORT`, `FLASK_DEBUG`. Never commit a real `.env`.
+
+## Accounts and privacy
+
+- A diary is shared only after the other person accepts a friend request.
+- Ten wrong passwords for one name block that address for 15 minutes.
+- An account is deleted from the Friends screen, with its password.
+- `frontend/privacy.html` says what is kept. Change it together with the code.
+- `frontend/` and `public/` hold the same files: Flask serves the first, Vercel
+  the second. Copy a change to both; a test compares them.
+- On Vercel the database is a temporary file. Accounts and diaries are lost when
+  Vercel replaces the server.
 
 ## Tests and lint
 
